@@ -16,7 +16,7 @@ funcionan. No contiene código de implementación.
 
 ```bash
 python -m venv .venv
-# Windows: .venv\Scripts\activate    ·    Linux/macOS: source .venv/bin/activate
+# Windows: .venv\Scripts\Activate.ps1    ·    Linux/macOS: source .venv/bin/activate
 pip install -r requirements-dev.txt
 
 # Base de datos (utf8mb4)
@@ -24,10 +24,15 @@ mysql -u root -p -e "CREATE DATABASE tutorela CHARACTER SET utf8mb4 COLLATE utf8
 mysql -u root -p -e "CREATE DATABASE tutorela_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
 
 cp .env.example .env        # completar SECRET_KEY y DB_HOST/DB_USER/DB_PASSWORD/DB_NAME
-alembic upgrade head        # crea tablas y siembra parámetros iniciales
+python -m alembic upgrade head        # crea tablas y siembra parámetros iniciales
 python -m app.cli create-owner --email duena@example.com --name "Dueña Demo" --document 1000000000
-uvicorn app.main:create_app --factory --reload
+python -m uvicorn app.main:create_app --factory --reload
 ```
+
+> **Windows:** los comandos usan `python -m …` porque Smart App Control / Control de
+> aplicaciones puede bloquear los lanzadores `.exe` de `.venv\Scripts` (`uvicorn.exe`,
+> `pytest.exe`, `alembic.exe`…). Si `Activate.ps1` también falla, use la ruta completa:
+> `.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --reload`.
 
 Abrir `http://localhost:8000/login`. La documentación interactiva de la API está en `/docs` solo en
 entorno de desarrollo.
@@ -35,12 +40,13 @@ entorno de desarrollo.
 ## 3. Pruebas automáticas
 
 ```bash
-pytest tests/unit                       # dominio y servicios con repositorios falsos (sin BD)
-pytest tests/integration                # restricciones de BD (SQLite o MySQL) y concurrencia (solo MySQL: TEST_DATABASE_URL)
-pytest tests/api                        # permisos, validaciones y flujos HTTP
-pytest --cov=app --cov-report=term-missing
-lint-imports                            # fronteras entre módulos (import-linter)
-ruff check . && mypy app
+python -m pytest tests/unit                       # dominio y servicios con repositorios falsos (sin BD)
+python -m pytest tests/integration                # restricciones de BD (SQLite o MySQL) y concurrencia (solo MySQL: TEST_DATABASE_URL)
+python -m pytest tests/api                        # permisos, validaciones y flujos HTTP
+python -m pytest --cov=app --cov-report=term-missing
+python -m ruff check .
+python -m mypy app
+python -c "import sys; from importlinter.cli import lint_imports_command; sys.exit(lint_imports_command())"   # fronteras entre módulos (import-linter)
 ```
 
 Resultado esperado: todas las pruebas en verde, cobertura ≥ 90% en los servicios críticos y

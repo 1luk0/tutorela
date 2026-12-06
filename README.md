@@ -27,17 +27,25 @@ La guía completa, con los escenarios de validación V1–V14, está en
 
 ```bash
 python -m venv .venv
-# Windows: .venv\Scripts\activate · Linux/macOS: source .venv/bin/activate
+# Windows: .venv\Scripts\Activate.ps1 · Linux/macOS: source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env              # SECRET_KEY y DB_HOST/DB_USER/DB_PASSWORD/DB_NAME
-alembic upgrade head              # crea las tablas y siembra los parámetros iniciales
+python -m alembic upgrade head              # crea las tablas y siembra los parámetros iniciales
 python -m app.cli create-owner --email duena@example.com --name "Dueña" --document 1000000000
-uvicorn app.main:create_app --factory --reload
+python -m uvicorn app.main:create_app --factory --reload
 ```
+
+> **Windows:** los comandos usan `python -m …` porque Smart App Control / Control de
+> aplicaciones puede bloquear los lanzadores `.exe` de `.venv\Scripts` (`uvicorn.exe`,
+> `pytest.exe`, `alembic.exe`…). Si `Activate.ps1` también falla, use la ruta completa:
+> `.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --reload`.
 
 Luego abra `http://localhost:8000/login`. Al arrancar, la app corre los trabajos diarios pendientes
 (cierre de aprobaciones y recordatorios de registro) y los programa a las 00:05 y 07:00, hora de
 Bogotá. También se pueden correr a mano con `python -m app.cli run-daily-jobs`.
+
+Si la Dueña olvida su contraseña: `python -m app.cli reset-password --email duena@example.com`
+(la pide dos veces). Las cuentas de tutores y auxiliares se restablecen desde **Usuarios**.
 
 Para recompilar los estilos después de cambiar plantillas:
 
@@ -78,12 +86,14 @@ Cada módulo tiene `models.py` (entidades con sus reglas y transiciones de estad
 ## Pruebas y calidad
 
 ```bash
-pytest                              # todo (las pruebas de concurrencia en MySQL se omiten sin BD)
-pytest tests/unit                   # dominio y servicios con repositorios en memoria
-pytest tests/api                    # flujos HTTP, permisos, CSRF y renderizado de cada página
-pytest tests/integration            # restricciones de BD; concurrencia solo con MySQL
-pytest --cov=app --cov-report=term-missing
-ruff check . && mypy app && lint-imports
+python -m pytest                              # todo (las pruebas de concurrencia en MySQL se omiten sin BD)
+python -m pytest tests/unit                   # dominio y servicios con repositorios en memoria
+python -m pytest tests/api                    # flujos HTTP, permisos, CSRF y renderizado de cada página
+python -m pytest tests/integration            # restricciones de BD; concurrencia solo con MySQL
+python -m pytest --cov=app --cov-report=term-missing
+python -m ruff check .
+python -m mypy app
+python -c "import sys; from importlinter.cli import lint_imports_command; sys.exit(lint_imports_command())"   # fronteras entre módulos
 ```
 
 Para correr las pruebas contra MySQL, ponga `DB_TEST_NAME` en el `.env` (o `TEST_DATABASE_URL`), con una base

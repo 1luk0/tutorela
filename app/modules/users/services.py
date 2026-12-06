@@ -169,9 +169,21 @@ class UserService:
             raise Conflict("Ya existe una cuenta de Dueña.")
         self._validate_password(password)
         user = User(role=Role.OWNER, full_name=full_name, document_number=document_number,
-                    email=email, phone=phone, password_hash=self._hasher.hash(password),
+                    email=email.strip().lower(), phone=phone,
+                    password_hash=self._hasher.hash(password),
                     must_change_password=False)
         self._users.add(user)
+        return UserDTO.model_validate(user)
+
+    def reset_owner_password(self, email: str, password: str) -> UserDTO:
+        """Recuperación por consola (CLI) de la cuenta de la Dueña: fija la contraseña dada."""
+        user = self._users.get_by_email(email.strip().lower())
+        if user is None or user.role is not Role.OWNER:
+            raise NotFound("No existe una cuenta de Dueña con ese correo.")
+        self._validate_password(password)
+        user.set_password(self._hasher.hash(password), must_change=False)
+        self._audit.record(actor_id=None, action="PASSWORD_RESET_CLI", entity_type="user",
+                           entity_id=user.id)
         return UserDTO.model_validate(user)
 
     # ---- privados ----

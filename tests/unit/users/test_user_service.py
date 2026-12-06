@@ -154,3 +154,20 @@ def test_create_owner_only_once(env) -> None:  # type: ignore[no-untyped-def]
     svc.create_owner("Dueña", "1000000000", "d@example.com", "3000000000", "ClaveSegura1")
     with pytest.raises(Conflict):
         svc.create_owner("Otra", "1000000001", "o@example.com", "3000000000", "ClaveSegura1")
+
+
+def test_reset_owner_password_by_cli(env) -> None:  # type: ignore[no-untyped-def]
+    from app.core.exceptions import NotFound
+
+    svc, repo, audit = env
+    owner = svc.create_owner("Dueña Demo", "1000000000", " Duena@Example.com ", "3000000000",
+                             "ClaveInicial1")
+    assert owner.email == "duena@example.com"
+    svc.reset_owner_password("DUENA@example.com", "ClaveNueva123")
+    user = repo.get_by_email("duena@example.com")
+    assert user.password_hash == "h$ClaveNueva123" and user.must_change_password is False
+    assert audit.entries[-1]["action"] == "PASSWORD_RESET_CLI"
+    with pytest.raises(BusinessRuleViolation):
+        svc.reset_owner_password("duena@example.com", "corta")
+    with pytest.raises(NotFound):
+        svc.reset_owner_password("otra@example.com", "ClaveNueva123")

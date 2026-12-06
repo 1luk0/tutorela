@@ -1,6 +1,7 @@
 """Comandos de administración.
 
     python -m app.cli create-owner --email duena@example.com --name "Dueña" --document 1000000000
+    python -m app.cli reset-password --email duena@example.com
     python -m app.cli run-daily-jobs
 """
 
@@ -13,12 +14,51 @@ from app.core.exceptions import DomainError
 from app.core.security.passwords import generate_temporary_password
 
 
+def _ask_password(allow_generate: bool) -> str:
+    """Pide la contraseña dos veces sin mostrarla. Vacía = generar (si se permite)."""
+    hint = " (vacío = generar)" if allow_generate else ""
+    while True:
+        first = getpass.getpass(f"Contraseña, mínimo 10 caracteres{hint}: ")
+        if not first and allow_generate:
+            return ""
+        if len(first) < 10:
+            print("Debe tener al menos 10 caracteres. Intenta de nuevo.")
+            continue
+        if getpass.getpass("Repite la contraseña: ") == first:
+            return first
+        print("Las contraseñas no coinciden. Intenta de nuevo.")
+
+
+def _reset_password(args: argparse.Namespace) -> int:
+    from app.main import build_services
+
+    password = args.password or (_ask_password(allow_generate=False) if sys.stdin.isatty()
+                                 else "")
+    if not password:
+        print("Error: indica la contraseña (--password) o ejecuta en una terminal.",
+              file=sys.stderr)
+        return 1
+    services = build_services()
+    session = services.db.new_session()
+    try:
+        user = Container(services, session).users.reset_owner_password(args.email, password)
+        session.commit()
+    except DomainError as exc:
+        session.rollback()
+        print(f"Error: {exc.message}", file=sys.stderr)
+        return 1
+    finally:
+        session.close()
+    print(f"Contraseña actualizada para {user.full_name} <{user.email}>. Ya puedes iniciar sesión.")
+    return 0
+
+
 def _create_owner(args: argparse.Namespace) -> int:
     from app.main import build_services
 
     services = build_services()
-    password = args.password or (getpass.getpass("Contraseña (vacío = generar): ") if
-                                 sys.stdin.isatty() else "")
+    password = args.password or (_ask_password(allow_generate=True) if sys.stdin.isatty()
+                                 else "")
     generated = False
     if not password:
         password = generate_temporary_password(14)
@@ -62,6 +102,12 @@ def main(argv: list[str] | None = None) -> int:
     owner.add_argument("--phone", default="3000000000")
     owner.add_argument("--password", default=None)
     owner.set_defaults(func=_create_owner)
+
+    reset = sub.add_parser("reset-password",
+                           help="Restablece la contraseña de la Dueña (recuperación de acceso)")
+    reset.add_argument("--email", required=True)
+    reset.add_argument("--password", default=None)
+    reset.set_defaults(func=_reset_password)
 
     jobs = sub.add_parser("run-daily-jobs", help="Ejecuta recordatorios y cierre de cortes")
     jobs.set_defaults(func=_run_daily_jobs)
