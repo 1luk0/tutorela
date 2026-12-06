@@ -23,7 +23,7 @@ pip install -r requirements-dev.txt
 mysql -u root -p -e "CREATE DATABASE tutorela CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
 mysql -u root -p -e "CREATE DATABASE tutorela_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
 
-cp .env.example .env        # completar DATABASE_URL, SECRET_KEY, STORAGE_ROOT
+cp .env.example .env        # completar SECRET_KEY y DB_HOST/DB_USER/DB_PASSWORD/DB_NAME
 alembic upgrade head        # crea tablas y siembra parámetros iniciales
 python -m app.cli create-owner --email duena@example.com --name "Dueña Demo" --document 1000000000
 uvicorn app.main:create_app --factory --reload

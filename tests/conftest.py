@@ -30,7 +30,8 @@ from app.modules.users.models import User
 from tests.fakes.infra import FakeClock, FakePdfGenerator, InMemoryFileStorage
 from tests.fakes.settings import DEFAULT_VALUES
 
-TEST_DB_URL = os.environ.get("TEST_DATABASE_URL")
+# Del entorno o del .env (TEST_DATABASE_URL o DB_TEST_NAME + DB_*).
+TEST_DB_URL = os.environ.get("TEST_DATABASE_URL") or Settings().test_database_url
 _HASHER = PasswordHasher()
 _PASSWORD_HASH_CACHE: dict[str, str] = {}
 

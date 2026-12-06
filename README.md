@@ -29,7 +29,7 @@ La guía completa, con los escenarios de validación V1–V14, está en
 python -m venv .venv
 # Windows: .venv\Scripts\activate · Linux/macOS: source .venv/bin/activate
 pip install -r requirements-dev.txt
-cp .env.example .env              # DATABASE_URL, SECRET_KEY, STORAGE_ROOT
+cp .env.example .env              # SECRET_KEY y DB_HOST/DB_USER/DB_PASSWORD/DB_NAME
 alembic upgrade head              # crea las tablas y siembra los parámetros iniciales
 python -m app.cli create-owner --email duena@example.com --name "Dueña" --document 1000000000
 uvicorn app.main:create_app --factory --reload
@@ -86,5 +86,5 @@ pytest --cov=app --cov-report=term-missing
 ruff check . && mypy app && lint-imports
 ```
 
-Para correr las pruebas contra MySQL, defina `TEST_DATABASE_URL` en el entorno, apuntando a una base
+Para correr las pruebas contra MySQL, ponga `DB_TEST_NAME` en el `.env` (o `TEST_DATABASE_URL`), con una base
 vacía (por ejemplo `tutorela_test`). Las pruebas crean el esquema con las migraciones de Alembic.
