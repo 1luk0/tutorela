@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Clientes{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <h1 class="text-2xl font-bold">Clientes</h1>
+</div>
+<form method="get" class="mb-4 flex gap-2">
+  <label for="q" class="sr-only">Buscar cliente</label>
+  <input id="q" name="q" value="{{ q }}" class="input" placeholder="Buscar por nombre, documento o teléfono">
+  <button class="btn-secondary" type="submit">Buscar</button>
+</form>
+{% if principal.can(Permission.MANAGE_CLIENTS) %}
+<details class="card mb-4" {% if open_form %}open{% endif %}>
+  <summary class="cursor-pointer font-semibold text-brand-700">+ Nuevo cliente</summary>
+  <form method="post" action="/clientes" class="mt-4 grid gap-x-4 sm:grid-cols-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if error %}<div class="sm:col-span-2">{% with kind="error", message=error %}{% include "components/alert.html" %}{% endwith %}</div>{% endif %}
+    {% with name="full_name", label="Nombre del cliente / familia", value=form.full_name, required=true, attrs='maxlength="150"' %}{% include "components/form_field.html" %}{% endwith %}
+    {% with name="document_number", label="Documento (opcional)", value=form.document_number, attrs='maxlength="20"' %}{% include "components/form_field.html" %}{% endwith %}
+    {% with name="phone", label="Teléfono", value=form.phone, type="tel", required=true, attrs='inputmode="tel"' %}{% include "components/form_field.html" %}{% endwith %}
+    {% with name="email", label="Correo (opcional)", value=form.email, type="email" %}{% include "components/form_field.html" %}{% endwith %}
+    <div class="mb-4 sm:col-span-2">
+      <label for="f-notes" class="mb-1 block text-sm font-medium">Notas (opcional)</label>
+      <textarea id="f-notes" name="notes" rows="2" maxlength="500" class="input">{{ form.notes or "" }}</textarea>
+    </div>
+    <div class="sm:col-span-2"><button class="btn-primary w-full sm:w-auto" type="submit">Crear cliente</button></div>
+  </form>
+</details>
+{% endif %}
+{% if not clients %}
+  {% with message="Aún no hay clientes registrados." %}{% include "components/empty_state.html" %}{% endwith %}
+{% else %}
+<ul class="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white">
+  {% for cl in clients %}
+  <li>
+    <a href="/clientes/{{ cl.id }}" class="flex min-h-[56px] items-center gap-3 px-4 py-3 hover:bg-gray-50">
+      <span class="font-medium">{{ cl.full_name }}</span>
+      <span class="text-sm text-gray-500">{{ cl.phone }}</span>
+      {% if not cl.is_active %}<span class="ml-auto text-xs text-gray-500">Inactivo</span>{% else %}<span class="ml-auto text-brand-700" aria-hidden="true">›</span>{% endif %}
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

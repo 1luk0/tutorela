@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Saldar deuda{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-2xl">
+  <a href="/paquetes/{{ package.id }}" class="text-sm text-brand-700">← Paquete #{{ package.id }}</a>
+  <h1 class="mb-1 mt-1 text-2xl font-bold">Saldar deuda del paquete #{{ package.id }}</h1>
+  <p class="mb-4 text-gray-600">{{ client.full_name }} tiene <strong>{{ package.debt_minutes | hours }}</strong> consumidas sin saldo. Elige cómo saldarlas:</p>
+  <form method="post" action="/paquetes/{{ package.id }}/saldar" class="space-y-3" data-confirm="¿Confirmas cómo saldar la deuda? Esta decisión queda registrada.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="card flex cursor-pointer gap-3 has-[:checked]:border-brand-600 has-[:checked]:ring-1 has-[:checked]:ring-brand-600">
+      <input type="radio" name="method" value="EXTRA_CHARGE" class="mt-1 h-5 w-5" required>
+      <span><strong>Cobrar como cargo extra</strong><br>
+        <span class="text-sm text-gray-600">Se cobran las horas a precio de hora extra ({{ extra_price | cop }} por hora): <strong>{{ extra_amount | cop }}</strong>. El cargo queda pendiente de pago en este paquete.</span></span>
+    </label>
+    <label class="card flex cursor-pointer gap-3 has-[:checked]:border-brand-600 has-[:checked]:ring-1 has-[:checked]:ring-brand-600 {{ 'opacity-60' if not targets }}">
+      <input type="radio" name="method" value="DEDUCT_FROM_NEW" class="mt-1 h-5 w-5" {% if not targets %}disabled{% endif %}>
+      <span class="flex-1"><strong>Descontar del paquete nuevo</strong><br>
+        <span class="text-sm text-gray-600">Las horas se restan del saldo de otro paquete activo del cliente y este paquete se cierra.</span>
+        {% if targets %}
+        <span class="mt-2 block text-sm font-medium">Paquete destino</span>
+        <select id="target" name="target_package_id" class="input mt-1" aria-label="Paquete destino">
+          {% for t in targets %}<option value="{{ t.id }}">{{ labels.get(t.id, '#' ~ t.id) }} · saldo {{ t.balance_minutes | hours }}</option>{% endfor %}
+        </select>
+        {% else %}<span class="mt-1 block text-sm text-amber-800">El cliente no tiene otro paquete activo. Crea primero el paquete nuevo.</span>{% endif %}
+      </span>
+    </label>
+    <button type="submit" class="btn-primary w-full sm:w-auto">Saldar deuda</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Configuración{% endblock %}
+{% block content %}
+<h1 class="mb-1 text-2xl font-bold">Configuración de parámetros</h1>
+<p class="mb-5 text-gray-600">Cada cambio crea una nueva versión desde este momento. Las clases, paquetes y cuentas ya registrados conservan los valores con que se calcularon.</p>
+<div class="grid gap-4 md:grid-cols-2">
+  {% for s in settings %}
+  <section class="card">
+    <h2 class="font-semibold">{{ s.label }}</h2>
+    <p class="mb-2 text-sm text-gray-500">{{ s.help }}</p>
+    <p class="text-2xl font-bold tabular-nums">{{ s.display_value }}</p>
+    <p class="mb-3 text-xs text-gray-500">Vigente desde {{ s.valid_from | datetime }}</p>
+    {% if principal.can(Permission.MANAGE_SETTINGS) %}
+    <form method="post" action="/configuracion/{{ s.key }}" class="flex flex-col gap-2 sm:flex-row" data-confirm="¿Confirmas el nuevo valor de «{{ s.label }}»? Aplica desde ahora.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="sr-only" for="v-{{ s.key }}">Nuevo valor</label>
+      <input id="v-{{ s.key }}" name="value" class="input" required placeholder="Nuevo valor" inputmode="{{ 'numeric' if s.kind != 'int_list' else 'text' }}">
+      <input name="reason" class="input" placeholder="Motivo (opcional)" maxlength="255">
+      <button class="btn-primary whitespace-nowrap" type="submit">Guardar</button>
+    </form>
+    <details class="mt-3">
+      <summary class="cursor-pointer text-sm font-medium text-brand-700"
+               hx-get="/configuracion/{{ s.key }}/historial" hx-target="#hist-{{ s.key }}" hx-trigger="click once">Ver historial</summary>
+      <div id="hist-{{ s.key }}" class="mt-2 text-sm text-gray-500">Cargando…</div>
+    </details>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

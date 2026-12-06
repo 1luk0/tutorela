@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Cuentas de cobro{% endblock %}
+{% block content %}
+<h1 class="mb-4 text-2xl font-bold">Cuentas de cobro</h1>
+<form method="get" class="mb-4 flex gap-2">
+  <label class="sr-only" for="estado">Estado</label>
+  <select id="estado" name="estado" class="input">
+    <option value="TODAS" {% if not status %}selected{% endif %}>Todas</option>
+    {% for st in statuses %}<option value="{{ st.value }}" {% if status == st.value %}selected{% endif %}>{{ st | status_label }}</option>{% endfor %}
+  </select>
+  <button class="btn-secondary" type="submit">Filtrar</button>
+</form>
+{% if not invoices %}
+  {% with message="No hay cuentas de cobro en este estado." %}{% include "components/empty_state.html" %}{% endwith %}
+{% else %}
+<ul class="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white">
+  {% for i in invoices %}
+  <li><a href="/cuentas/{{ i.id }}" class="flex flex-wrap items-center gap-2 px-4 py-3 hover:bg-gray-50">
+    <span class="font-medium">{{ i.number }}</span><span class="text-sm text-gray-600">{{ i.tutor_full_name }}</span>
+    <span class="ml-auto font-semibold tabular-nums">{{ i.total | cop }}</span>
+    {% with status=i.status %}{% include "components/status_badge.html" %}{% endwith %}
+  </a></li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

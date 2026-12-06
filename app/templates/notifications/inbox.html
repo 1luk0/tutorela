@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Notificaciones{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+  <h1 class="text-2xl font-bold">Notificaciones</h1>
+  {% if items | selectattr("is_read", "equalto", false) | list %}
+  <form method="post" action="/notificaciones/leer-todas">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn-secondary" type="submit">Marcar todas como leídas</button>
+  </form>
+  {% endif %}
+</div>
+{% if not items %}
+  {% with message="No tienes notificaciones." %}{% include "components/empty_state.html" %}{% endwith %}
+{% else %}
+<ul class="flex flex-col gap-2">
+  {% for n in items %}
+  <li class="card {% if not n.is_read %}border-l-4 border-l-brand-500{% endif %}">
+    <form method="post" action="/notificaciones/{{ n.id }}/leer" class="flex flex-col gap-1">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="flex items-start justify-between gap-2">
+        <p class="font-semibold {% if n.is_read %}text-gray-600{% endif %}">{{ n.title }}</p>
+        <span class="whitespace-nowrap text-xs text-gray-500">{{ n.created_at | datetime }}</span>
+      </div>
+      <p class="whitespace-pre-line text-sm text-gray-700">{{ n.message }}</p>
+      <button type="submit" class="self-start text-sm font-medium text-brand-700 hover:underline">
+        {% if n.link_path %}Ver detalle{% elif not n.is_read %}Marcar como leída{% else %}Leída{% endif %}
+      </button>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

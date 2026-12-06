@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center rounded-lg px-4 py-3 text-base font-semibold min-h-[44px]; }
+  .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700; }
+  .btn-secondary { @apply btn bg-white text-gray-800 border border-gray-300 hover:bg-gray-50; }
+  .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+  .input { @apply block w-full rounded-lg border border-gray-300 px-3 py-3 text-base focus:border-brand-500 focus:ring-brand-500; }
+  .card { @apply rounded-xl bg-white p-4 shadow-sm border border-gray-200; }
+  .alert-error { @apply rounded-lg border border-red-300 bg-red-50 p-3 text-red-800; }
+}

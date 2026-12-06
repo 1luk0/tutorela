@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Mis clases{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <h1 class="text-2xl font-bold">Mis clases</h1>
+  <a href="/tutor/clases/nueva" class="btn-primary ml-auto">+ Registrar clase</a>
+</div>
+<section class="mb-6">
+  <h2 class="mb-2 font-semibold">Pendientes de liquidar <span class="font-normal text-gray-500">· {{ total_open | cop }}</span></h2>
+  {% if not open_items %}
+    {% with message="No tienes clases pendientes de auditoría." %}{% include "components/empty_state.html" %}{% endwith %}
+  {% else %}
+  <ul class="space-y-2">{% for v in open_items %}{% include "sessions/_row.html" %}{% endfor %}</ul>
+  {% endif %}
+</section>
+{% if closed_items %}
+<section>
+  <h2 class="mb-2 font-semibold">Aprobadas y liquidadas</h2>
+  <ul class="space-y-2">{% for v in closed_items %}{% include "sessions/_row.html" %}{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

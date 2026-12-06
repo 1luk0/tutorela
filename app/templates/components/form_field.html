@@ -1,0 +1,10 @@
+{# Parámetros: name, label, value, type="text", required, help, field_errors, attrs #}
+{% set err = (field_errors or {}).get(name) %}
+<div class="mb-4">
+  <label for="f-{{ name }}" class="mb-1 block text-sm font-medium text-gray-800">{{ label }}{% if required %} <span class="text-red-600" aria-hidden="true">*</span>{% endif %}</label>
+  <input id="f-{{ name }}" name="{{ name }}" type="{{ type or 'text' }}" value="{{ value if value is not none else '' }}"
+         class="input {% if err %}border-red-500{% endif %}" {% if required %}required{% endif %} {{ attrs | default('') | safe }}
+         {% if err %}aria-invalid="true" aria-describedby="e-{{ name }}"{% endif %}>
+  {% if help %}<p class="mt-1 text-xs text-gray-500">{{ help }}</p>{% endif %}
+  {% if err %}<p id="e-{{ name }}" class="mt-1 text-sm text-red-700">{{ err }}</p>{% endif %}
+</div>

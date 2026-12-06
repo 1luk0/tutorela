@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Alertas de deuda / renovación{% endblock %}
+{% block content %}
+<h1 class="mb-1 text-2xl font-bold">Alertas de deuda / renovación</h1>
+<p class="mb-4 text-gray-600">Paquetes con saldo en cero o negativo. El registro de clases no se bloquea.</p>
+{% if not alerts %}
+  {% with message="No hay paquetes con alerta activa." %}{% include "components/empty_state.html" %}{% endwith %}
+{% else %}
+<ul class="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white">
+  {% for a in alerts %}
+  <li>
+    <a href="/paquetes/{{ a.id }}" class="flex flex-wrap items-center gap-2 px-4 py-3 hover:bg-gray-50">
+      <span class="font-medium">{{ clients.get(a.client_id) }}</span>
+      <span class="text-sm text-gray-600">{{ labels.get(a.id) }}</span>
+      <span class="ml-auto font-semibold tabular-nums {{ 'text-red-700' if a.balance_minutes < 0 else 'text-amber-700' }}">{{ 'Deuda ' ~ (a.debt_minutes | hours) if a.balance_minutes < 0 else 'Sin saldo' }}</span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

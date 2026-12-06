@@ -1,0 +1,15 @@
+<div class="overflow-x-auto">
+<table class="w-full text-left text-sm">
+  <thead><tr class="text-gray-500"><th class="py-1 pr-2">Valor</th><th class="py-1 pr-2">Vigente desde</th><th class="py-1 pr-2">Por</th><th class="py-1">Motivo</th></tr></thead>
+  <tbody>
+  {% for h, display in rows %}
+    <tr class="border-t border-gray-100 text-gray-800">
+      <td class="py-1 pr-2 font-medium tabular-nums">{{ display }}</td>
+      <td class="py-1 pr-2">{{ h.valid_from | datetime }}</td>
+      <td class="py-1 pr-2">{{ users.get(h.changed_by, "—") }}</td>
+      <td class="py-1">{{ h.reason or "—" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

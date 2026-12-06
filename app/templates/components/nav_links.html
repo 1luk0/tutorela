@@ -1,0 +1,28 @@
+{% set link = "block rounded-lg px-3 py-3 text-sm font-medium text-gray-700 hover:bg-gray-100 md:py-2" %}
+{% if principal.can(Permission.REGISTER_SESSIONS) %}
+  <a class="{{ link }}" href="/tutor/clases/nueva">Registrar clase</a>
+  <a class="{{ link }}" href="/tutor/clases">Mis clases</a>
+  <a class="{{ link }}" href="/tutor/cuentas">Mis cuentas de cobro</a>
+{% endif %}
+{% if principal.can(Permission.VIEW_DASHBOARD) %}
+  <a class="{{ link }}" href="/dashboard">Dashboard</a>
+{% endif %}
+{% if principal.can(Permission.AUDIT_SESSIONS) %}
+  <a class="{{ link }}" href="/auditoria">Auditoría</a>
+  <a class="{{ link }}" href="/cuentas">Cuentas de cobro</a>
+{% endif %}
+{% if principal.can(Permission.VIEW_CLIENTS) %}
+  <a class="{{ link }}" href="/clientes">Clientes</a>
+{% endif %}
+{% if principal.can(Permission.VIEW_PACKAGE_ALERTS) %}
+  <a class="{{ link }}" href="/paquetes/alertas">Alertas</a>
+{% endif %}
+{% if principal.can(Permission.MANAGE_USERS) %}
+  <a class="{{ link }}" href="/usuarios">Usuarios</a>
+{% endif %}
+{% if principal.can(Permission.VIEW_SETTINGS) %}
+  <a class="{{ link }}" href="/configuracion">Configuración</a>
+{% endif %}
+{% if principal.can(Permission.SEND_NOTIFICATIONS) %}
+  <a class="{{ link }}" href="/notificaciones/enviar">Enviar novedad</a>
+{% endif %}

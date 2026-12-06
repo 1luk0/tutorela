@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}Tutorela{% endblock %} · Tutorela</title>
+  <link rel="stylesheet" href="/static/css/output.css">
+  <script src="/static/js/htmx.min.js" defer></script>
+  <script src="/static/js/app.js" defer></script>
+</head>
+<body class="min-h-screen bg-gray-50 text-gray-900 antialiased">
+  {% if principal %}
+  <header class="sticky top-0 z-30 border-b border-gray-200 bg-white">
+    <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2">
+      <a href="/" class="text-lg font-bold text-brand-700">Tutorela</a>
+      <nav class="hidden flex-1 items-center gap-1 md:flex" aria-label="Principal">
+        {% include "components/nav_links.html" %}
+      </nav>
+      <div class="ml-auto flex items-center gap-2">
+        {% include "components/bell.html" %}
+        <details class="relative md:hidden">
+          <summary class="btn-secondary list-none px-3" aria-label="Menú">☰</summary>
+          <nav class="absolute right-0 mt-2 flex w-64 flex-col gap-1 rounded-xl border border-gray-200 bg-white p-2 shadow-lg" aria-label="Menú móvil">
+            {% include "components/nav_links.html" %}
+          </nav>
+        </details>
+        <details class="relative">
+          <summary class="flex min-h-[44px] cursor-pointer list-none items-center gap-2 rounded-lg px-2 text-sm hover:bg-gray-100">
+            <span class="hidden font-medium sm:inline">{{ principal.full_name }}</span>
+            <span class="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600">{{ principal.role.label }}</span>
+          </summary>
+          <div class="absolute right-0 mt-2 w-56 rounded-xl border border-gray-200 bg-white p-2 shadow-lg">
+            <a href="/cambiar-contrasena" class="block rounded-lg px-3 py-3 hover:bg-gray-50">Cambiar contraseña</a>
+            <form method="post" action="/logout">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="w-full rounded-lg px-3 py-3 text-left text-red-700 hover:bg-red-50">Cerrar sesión</button>
+            </form>
+          </div>
+        </details>
+      </div>
+    </div>
+  </header>
+  {% endif %}
+
+  <main class="mx-auto max-w-6xl px-4 py-5">
+    {% if flash %}
+      {% with kind=flash.kind, message=flash.message %}{% include "components/alert.html" %}{% endwith %}
+    {% endif %}
+    <div id="global-error"></div>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

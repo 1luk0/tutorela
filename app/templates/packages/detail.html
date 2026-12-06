@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Paquete #{{ package.id }}{% endblock %}
+{% block content %}
+{% set can_manage = principal.can(Permission.MANAGE_PACKAGES) %}
+<a href="/clientes/{{ client.id }}" class="text-sm text-brand-700">← {{ client.full_name }}</a>
+<div class="mb-4 mt-1 flex flex-wrap items-center gap-2">
+  <h1 class="text-2xl font-bold">Paquete #{{ package.id }} · {{ package.package_type.label }}</h1>
+  {% with status=package.status %}{% include "components/status_badge.html" %}{% endwith %}
+  {% with status=package.payment_status %}{% include "components/status_badge.html" %}{% endwith %}
+</div>
+{% if package.debt_alert_active %}
+  {% with kind="warning", message="Alerta de deuda / renovación: el saldo es " ~ (package.balance_minutes | hours) ~ "." %}{% include "components/alert.html" %}{% endwith %}
+{% endif %}
+<div class="grid gap-4 md:grid-cols-3">
+  <div class="card"><p class="text-sm text-gray-500">Saldo</p><p class="text-3xl font-bold tabular-nums {{ 'text-red-700' if package.balance_minutes <= 0 }}">{{ package.balance_minutes | hours }}</p><p class="text-xs text-gray-500">de {{ package.purchased_minutes | hours }} compradas</p></div>
+  <div class="card"><p class="text-sm text-gray-500">Valor</p><p class="text-3xl font-bold tabular-nums">{{ package.total_value | cop }}</p><p class="text-xs text-gray-500">{{ package.applied_rate_per_hour | cop }} por hora</p></div>
+  <div class="card"><p class="text-sm text-gray-500">Pago</p>
+    {% if package.paid_on %}<p class="text-lg font-semibold text-green-700">Pagado el {{ package.paid_on | date }}</p>
+    {% elif can_manage %}
+    <form method="post" action="/paquetes/{{ package.id }}/pagado" class="mt-1 flex gap-2" data-confirm="¿Marcar el paquete como pagado?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="sr-only" for="paid_on">Fecha de pago</label>
+      <input id="paid_on" type="date" name="paid_on" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" class="input" required>
+      <button class="btn-primary whitespace-nowrap" type="submit">Marcar pagado</button>
+    </form>
+    {% else %}<p class="text-lg font-semibold text-amber-700">Pendiente</p>{% endif %}
+  </div>
+</div>
+<div class="mt-4 grid gap-4 md:grid-cols-2">
+  <section class="card">
+    <h2 class="mb-2 font-semibold">Estudiantes</h2>
+    <ul class="text-sm">{% for sid in package.student_ids %}<li class="py-1">{{ student_names.get(sid, '—') }}</li>{% endfor %}</ul>
+  </section>
+  <section class="card">
+    <h2 class="mb-2 font-semibold">Tutores asignados</h2>
+    {% if can_manage and package.is_active %}
+    <form method="post" action="/paquetes/{{ package.id }}/tutores">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="max-h-56 overflow-y-auto">
+        {% for t in active_tutors %}<label class="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" name="tutor_ids" value="{{ t.id }}" class="h-5 w-5" {% if t.id in package.tutor_ids %}checked{% endif %}> {{ t.full_name }}</label>{% endfor %}
+      </div>
+      <button type="submit" class="btn-secondary mt-2">Guardar tutores</button>
+    </form>
+    {% else %}
+    <ul class="text-sm">{% for tid in package.tutor_ids %}<li class="py-1">{{ tutor_names.get(tid, '—') }}</li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+</div>
+<section class="card mt-4">
+  <div class="mb-2 flex flex-wrap items-center gap-2">
+    <h2 class="font-semibold">Deuda y cargos extra</h2>
+    {% if can_manage and package.balance_minutes < 0 %}<a class="btn-primary ml-auto" href="/paquetes/{{ package.id }}/saldar">Saldar deuda ({{ package.debt_minutes | hours }})</a>{% endif %}
+  </div>
+  {% if not settlements %}<p class="text-sm text-gray-500">Sin movimientos de deuda.</p>{% endif %}
+  <ul class="divide-y divide-gray-100 text-sm">
+    {% for s in settlements %}
+    <li class="flex flex-wrap items-center gap-2 py-2">
+      {% if s.method.value == "EXTRA_CHARGE" %}
+        <span>Cargo extra de {{ s.minutes | hours }} · <strong>{{ s.amount | cop }}</strong> ({{ s.decided_at | datetime }})</span>
+        {% with status=s.payment_status %}{% include "components/status_badge.html" %}{% endwith %}
+        {% if can_manage and s.payment_status.value == "PENDING" %}
+        <form method="post" action="/cargos/{{ s.id }}/pagado" class="ml-auto flex gap-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="package_id" value="{{ package.id }}">
+          <input type="date" name="paid_on" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" class="input py-2" aria-label="Fecha de pago">
+          <button class="btn-secondary px-3 text-xs" type="submit">Marcar pagado</button>
+        </form>
+        {% endif %}
+      {% else %}
+        <span>{{ s.minutes | hours }} descontadas {{ 'del paquete #' ~ s.target_package_id if s.package_id == package.id else 'por la deuda del paquete #' ~ s.package_id }} ({{ s.decided_at | datetime }})</span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% if can_manage and package.is_active %}
+<form method="post" action="/paquetes/{{ package.id }}/cerrar" class="mt-4" data-confirm="¿Cerrar el paquete #{{ package.id }}? Los tutores ya no podrán registrar clases en él.">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button class="btn-secondary text-red-700" type="submit">Cerrar paquete</button>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,23 @@
+{# Selector de duración: botones rápidos + campo libre (minutos, múltiplos de 15). #}
+<fieldset class="mb-4">
+  <legend class="mb-2 text-sm font-medium">Duración <span class="text-red-600">*</span></legend>
+  <div class="grid grid-cols-4 gap-2">
+    {% for minutes, label in quick %}
+    <button type="button" class="btn-secondary px-2 {{ 'ring-2 ring-brand-500 bg-brand-50' if form.duration_minutes == minutes }}" data-set-value="{{ minutes }}" data-target="#f-duration">{{ label }}</button>
+    {% endfor %}
+    <label class="sr-only" for="f-duration">Duración en minutos</label>
+    <input id="f-duration" name="duration_minutes" type="number" min="15" max="480" step="15" value="{{ form.duration_minutes }}" class="input text-center" inputmode="numeric" aria-describedby="duration-help" {{ live | default('') | safe }}>
+  </div>
+  <p id="duration-help" class="mt-1 text-xs text-gray-500">Otra duración: escribe los minutos (múltiplos de 15, máximo 480).</p>
+  {% if field_errors and field_errors.duration_minutes %}<p class="text-sm text-red-700">{{ field_errors.duration_minutes }}</p>{% endif %}
+</fieldset>
+<fieldset class="mb-4">
+  <legend class="mb-2 text-sm font-medium">Modalidad</legend>
+  <div class="grid grid-cols-2 gap-2">
+    {% for m in modalities %}
+    <label class="flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-lg border border-gray-300 font-medium has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+      <input type="radio" name="modality" value="{{ m.value }}" class="h-5 w-5" {% if form.modality == m.value %}checked{% endif %} {{ live | default('') | safe }}> {{ m.label }}
+    </label>
+    {% endfor %}
+  </div>
+</fieldset>

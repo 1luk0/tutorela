@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Auditoría{% endblock %}
+{% block content %}
+<h1 class="mb-4 text-2xl font-bold">Auditoría de cortes</h1>
+{% if pending_review %}
+  <a href="/cuentas" class="mb-4 block rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-blue-900">📄 {{ pending_review }} cuenta(s) de cobro firmada(s) esperan revisión →</a>
+{% endif %}
+<h2 class="mb-2 font-semibold">Cortes abiertos</h2>
+<div class="mb-6 grid gap-3 sm:grid-cols-2">
+  {% for cut in open_cuts %}
+  <a href="/auditoria/cortes/{{ cut.id }}" class="card block hover:border-brand-500">
+    <p class="text-lg font-semibold">Corte del {{ cut.cut_date | date }}</p>
+    <p class="text-sm text-gray-600">Periodo {{ cut.period_start | date }} – {{ cut.period_end | date }}</p>
+    <p class="text-sm text-gray-600">Registro hasta {{ cut.registration_deadline | date }} · Aprobación hasta {{ cut.approval_deadline | datetime }}</p>
+  </a>
+  {% else %}
+  {% with message="No hay cortes abiertos." %}{% include "components/empty_state.html" %}{% endwith %}
+  {% endfor %}
+</div>
+<details>
+  <summary class="cursor-pointer font-semibold text-brand-700">Cortes del año</summary>
+  <ul class="mt-2 divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
+    {% for cut in cuts %}
+    <li><a href="/auditoria/cortes/{{ cut.id }}" class="flex items-center gap-2 px-4 py-3 hover:bg-gray-50">Corte del {{ cut.cut_date | date }} <span class="ml-auto">{% with status=cut.status %}{% include "components/status_badge.html" %}{% endwith %}</span></a></li>
+    {% endfor %}
+  </ul>
+</details>
+{% endblock %}

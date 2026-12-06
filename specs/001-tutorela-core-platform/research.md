@@ -111,7 +111,9 @@ Alternativas consideradas.
   `approval_deadline_offset_days` (0 = mismo día de corte, a las 23:59:59), calcula para cualquier
   fecha: periodo (inicio–fin), fecha de corte, plazo de registro y fecha máxima de aprobación.
   Si el día de corte no existe en el mes (30 en febrero), se usa el último día del mes.
-  Periodos: 1.ª quincena = día 1 → 15; 2.ª quincena = día 16 → fin de mes.
+  Periodos: cada periodo termina en su fecha de corte y empieza el día siguiente al corte
+  anterior (1.ª quincena = día 1 → 15; 2.ª quincena = día 16 → 30). En meses de 31 días, el día 31
+  pertenece al periodo siguiente (corte del 15 del mes siguiente).
 - **Justificación**: lógica crítica aislada, 100% probable con pruebas parametrizadas (bordes de
   febrero, bisiestos, fin de año).
 - **Alternativas**: tabla precargada de calendarios (menos flexible ante cambios de parámetros).

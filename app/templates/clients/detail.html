@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}{{ client.full_name }}{% endblock %}
+{% block content %}
+{% set can_manage = principal.can(Permission.MANAGE_CLIENTS) %}
+<a href="/clientes" class="text-sm text-brand-700">← Clientes</a>
+<div class="mb-4 mt-1 flex flex-wrap items-center gap-3">
+  <h1 class="text-2xl font-bold">{{ client.full_name }}</h1>
+  {% if not client.is_active %}<span class="rounded bg-gray-100 px-2 py-0.5 text-xs">Inactivo</span>{% endif %}
+</div>
+{% if error %}{% with kind="error", message=error %}{% include "components/alert.html" %}{% endwith %}{% endif %}
+
+<div class="grid gap-4 lg:grid-cols-3">
+  <section class="card lg:col-span-1">
+    <h2 class="mb-2 font-semibold">Datos del cliente</h2>
+    <dl class="space-y-1 text-sm">
+      <div><dt class="inline text-gray-500">Teléfono:</dt> <dd class="inline">{{ client.phone }}</dd></div>
+      {% if client.email %}<div><dt class="inline text-gray-500">Correo:</dt> <dd class="inline">{{ client.email }}</dd></div>{% endif %}
+      {% if client.document_number %}<div><dt class="inline text-gray-500">Documento:</dt> <dd class="inline">{{ client.document_number }}</dd></div>{% endif %}
+      {% if client.notes %}<div><dt class="text-gray-500">Notas:</dt> <dd>{{ client.notes }}</dd></div>{% endif %}
+    </dl>
+    {% if can_manage %}
+    <details class="mt-3" {% if edit_open %}open{% endif %}>
+      <summary class="cursor-pointer text-sm font-medium text-brand-700">Editar datos</summary>
+      {% set f = form if edit_open else client %}
+      <form method="post" action="/clientes/{{ client.id }}" class="mt-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {% with name="full_name", label="Nombre", value=f.full_name, required=true %}{% include "components/form_field.html" %}{% endwith %}
+        {% with name="document_number", label="Documento", value=f.document_number %}{% include "components/form_field.html" %}{% endwith %}
+        {% with name="phone", label="Teléfono", value=f.phone, type="tel", required=true %}{% include "components/form_field.html" %}{% endwith %}
+        {% with name="email", label="Correo", value=f.email, type="email" %}{% include "components/form_field.html" %}{% endwith %}
+        {% with name="notes", label="Notas", value=f.notes %}{% include "components/form_field.html" %}{% endwith %}
+        <button class="btn-primary w-full" type="submit">Guardar</button>
+      </form>
+    </details>
+    {% endif %}
+  </section>
+
+  <section class="card lg:col-span-2">
+    <div class="mb-2 flex items-center gap-2">
+      <h2 class="font-semibold">Estudiantes</h2>
+      {% if can_manage %}<a href="/clientes/{{ client.id }}/estudiantes/nuevo" class="btn-secondary ml-auto px-3 text-sm">+ Estudiante</a>{% endif %}
+    </div>
+    {% if not students %}<p class="text-sm text-gray-500">Sin estudiantes registrados.</p>{% endif %}
+    <ul class="divide-y divide-gray-100">
+      {% for s in students %}
+      <li class="flex flex-wrap items-center gap-2 py-3">
+        <div class="min-w-0 flex-1">
+          <p class="font-medium">{{ s.full_name }} {% if s.is_minor_at_registration %}<span class="ml-1 rounded bg-amber-100 px-1.5 text-xs text-amber-900">Menor</span>{% endif %}</p>
+          <p class="text-xs text-gray-500">Nac. {{ s.birth_date | date }} · Autorización de datos: {{ s.consent_date | date }}
+            {% if s.guardian_id %} · Acudiente: {{ guardian_names.get(s.guardian_id, "—") }}{% endif %}</p>
+        </div>
+        {% if s.has_consent_support and principal.can(Permission.DOWNLOAD_CONSENT_SUPPORT) %}
+          <a class="btn-secondary px-3 text-xs" href="/estudiantes/{{ s.id }}/soporte" target="_blank" rel="noopener">Ver soporte</a>
+        {% endif %}
+        {% if can_manage %}
+          <a class="btn-secondary px-3 text-xs" href="/estudiantes/{{ s.id }}/editar">Editar</a>
+          <form hx-post="/estudiantes/{{ s.id }}/soporte" hx-encoding="multipart/form-data" class="flex items-center gap-2">
+            <label class="btn-secondary cursor-pointer px-3 text-xs">
+              {{ 'Reemplazar soporte' if s.has_consent_support else 'Subir soporte' }}
+              <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" class="sr-only" data-autosubmit>
+            </label>
+          </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="card lg:col-span-1">
+    <h2 class="mb-2 font-semibold">Acudientes</h2>
+    {% if not guardians %}<p class="text-sm text-gray-500">Sin acudientes registrados.</p>{% endif %}
+    <ul class="mb-2 space-y-2 text-sm">
+      {% for g in guardians %}
+      <li><p class="font-medium">{{ g.full_name }} <span class="text-gray-500">({{ g.relationship }})</span></p>
+        <p class="text-xs text-gray-500">{{ g.document_type.value }} {{ g.document_number }} · {{ g.phone }} · {{ g.email }}</p></li>
+      {% endfor %}
+    </ul>
+    {% if can_manage %}
+    <details {% if guardian_open %}open{% endif %}>
+      <summary class="cursor-pointer text-sm font-medium text-brand-700">+ Agregar acudiente</summary>
+      <form method="post" action="/clientes/{{ client.id }}/acudientes" class="mt-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {% if guardian_error %}{% with kind="error", message=guardian_error %}{% include "components/alert.html" %}{% endwith %}{% endif %}
+        {% set field_errors = guardian_field_errors %}
+        {% set gf = guardian_form %}
+        {% include "clients/_guardian_inputs.html" %}
+        <button class="btn-primary w-full" type="submit">Guardar acudiente</button>
+      </form>
+    </details>
+    {% endif %}
+  </section>
+
+  <section class="card lg:col-span-2">
+    <div class="mb-2 flex items-center gap-2">
+      <h2 class="font-semibold">Paquetes de horas</h2>
+      {% if principal.can(Permission.MANAGE_PACKAGES) %}<a href="/clientes/{{ client.id }}/paquetes/nuevo" class="btn-secondary ml-auto px-3 text-sm">+ Paquete</a>{% endif %}
+    </div>
+    {% if not packages %}<p class="text-sm text-gray-500">Sin paquetes.</p>{% endif %}
+    <ul class="divide-y divide-gray-100">
+      {% for pk in packages %}
+      <li>
+        <a href="/paquetes/{{ pk.id }}" class="flex flex-wrap items-center gap-2 py-3 hover:bg-gray-50">
+          <span class="font-medium">#{{ pk.id }} · {{ pk.package_type.label }}</span>
+          <span class="text-sm text-gray-600">{% for sid in pk.student_ids %}{{ student_names.get(sid, '—') }}{% if not loop.last %}, {% endif %}{% endfor %}</span>
+          <span class="ml-auto flex items-center gap-2 text-sm">
+            <span class="tabular-nums {{ 'font-semibold text-red-700' if pk.balance_minutes <= 0 else '' }}">Saldo {{ pk.balance_minutes | hours }}</span>
+            {% with status=pk.payment_status %}{% include "components/status_badge.html" %}{% endwith %}
+            {% if not pk.is_active %}{% with status=pk.status %}{% include "components/status_badge.html" %}{% endwith %}{% endif %}
+          </span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

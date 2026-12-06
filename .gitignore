@@ -1,5 +1,29 @@
+# Python
 __pycache__/
 *.pyc
 .venv/
+venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Configuración y datos locales
 .env
 storage/
+
+# Assets generados
+tailwindcss
+tailwindcss.exe
+
+# Editor / SO
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.vscode/
+.idea/

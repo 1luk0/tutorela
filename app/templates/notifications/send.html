@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Enviar novedad{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-2xl">
+  <h1 class="mb-1 text-2xl font-bold">Enviar novedad a tutores</h1>
+  <p class="mb-4 text-gray-600">La novedad aparece en la campana de notificaciones de cada tutor seleccionado.</p>
+  <form method="post" action="/notificaciones/enviar" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if error %}{% with kind="error", message=error %}{% include "components/alert.html" %}{% endwith %}{% endif %}
+    <fieldset class="mb-4">
+      <legend class="mb-2 text-sm font-medium">Tutores <span class="text-red-600">*</span></legend>
+      {% if not tutors %}<p class="text-sm text-gray-500">No hay tutores activos.</p>{% endif %}
+      <div class="grid max-h-72 gap-1 overflow-y-auto sm:grid-cols-2">
+        {% for t in tutors %}
+        <label class="flex min-h-[44px] items-center gap-2 rounded-lg px-2 hover:bg-gray-50">
+          <input type="checkbox" name="tutor_ids" value="{{ t.id }}" class="h-5 w-5" {% if t.id in (form.tutor_ids or []) %}checked{% endif %}>
+          <span>{{ t.full_name }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% with name="title", label="Título", value=form.title, required=true, attrs='maxlength="120"' %}{% include "components/form_field.html" %}{% endwith %}
+    <div class="mb-4">
+      <label for="f-message" class="mb-1 block text-sm font-medium">Mensaje <span class="text-red-600">*</span></label>
+      <textarea id="f-message" name="message" rows="4" maxlength="1000" class="input" required>{{ form.message or "" }}</textarea>
+    </div>
+    <button type="submit" class="btn-primary w-full sm:w-auto">Enviar</button>
+  </form>
+</div>
+{% endblock %}

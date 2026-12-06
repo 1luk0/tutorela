@@ -1,0 +1,16 @@
+{# Campos de acudiente. Variables: gf (valores), prefix ("" o "g_"), field_errors #}
+{% set pre = prefix | default('') %}
+{% set fe = field_errors or {} %}
+{% with name=pre ~ "full_name", label="Nombre del acudiente", value=gf.full_name, required=true, field_errors=fe %}{% include "components/form_field.html" %}{% endwith %}
+<div class="grid grid-cols-3 gap-2">
+  <div class="mb-4">
+    <label for="f-{{ pre }}document_type" class="mb-1 block text-sm font-medium">Tipo</label>
+    <select id="f-{{ pre }}document_type" name="{{ pre }}document_type" class="input">
+      {% for d in document_types %}<option value="{{ d.value }}" {% if gf.document_type == d.value %}selected{% endif %}>{{ d.value }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-span-2">{% with name=pre ~ "document_number", label="Número de documento", value=gf.document_number, required=true, field_errors=fe %}{% include "components/form_field.html" %}{% endwith %}</div>
+</div>
+{% with name=pre ~ "relationship", label="Parentesco", value=gf.relationship, required=true, help="Ej.: Madre, Padre, Tutor legal.", field_errors=fe %}{% include "components/form_field.html" %}{% endwith %}
+{% with name=pre ~ "phone", label="Teléfono", value=gf.phone, type="tel", required=true, field_errors=fe %}{% include "components/form_field.html" %}{% endwith %}
+{% with name=pre ~ "email", label="Correo", value=gf.email, type="email", required=true, field_errors=fe %}{% include "components/form_field.html" %}{% endwith %}

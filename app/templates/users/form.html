@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar usuario' if user else 'Nuevo usuario' }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-xl">
+  <a href="/usuarios" class="text-sm text-brand-700">← Volver a usuarios</a>
+  <h1 class="mb-4 mt-1 text-2xl font-bold">{{ 'Editar ' ~ user.full_name if user else 'Nuevo usuario' }}</h1>
+  <form method="post" action="{{ '/usuarios/' ~ user.id if user else '/usuarios/nuevo' }}" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if error %}{% with kind="error", message=error %}{% include "components/alert.html" %}{% endwith %}{% endif %}
+    {% if not user %}
+    <fieldset class="mb-4">
+      <legend class="mb-2 text-sm font-medium">Rol <span class="text-red-600">*</span></legend>
+      <div class="grid grid-cols-2 gap-2">
+        {% for value, label in [("TUTOR", "Tutor"), ("ACCOUNTANT", "Auxiliar Contable")] %}
+        <label class="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+          <input type="radio" name="role" value="{{ value }}" class="h-5 w-5" {% if form.role == value %}checked{% endif %}> {{ label }}
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% else %}
+    <p class="mb-4 text-sm text-gray-600">Rol: <strong>{{ user.role.label }}</strong> · Cédula: <strong>{{ user.document_number }}</strong></p>
+    {% endif %}
+    {% with name="full_name", label="Nombre completo", value=form.full_name, required=true, attrs='maxlength="150" autocomplete="name"' %}{% include "components/form_field.html" %}{% endwith %}
+    {% if not user %}
+    {% with name="document_number", label="Cédula", value=form.document_number, required=true, help="Solo números, 6 a 10 dígitos.", attrs='inputmode="numeric" maxlength="12"' %}{% include "components/form_field.html" %}{% endwith %}
+    {% endif %}
+    {% with name="email", label="Correo electrónico", value=form.email, type="email", required=true, attrs='autocomplete="email"' %}{% include "components/form_field.html" %}{% endwith %}
+    {% with name="phone", label="Teléfono", value=form.phone, type="tel", required=true, attrs='inputmode="tel" autocomplete="tel"' %}{% include "components/form_field.html" %}{% endwith %}
+    <button type="submit" class="btn-primary w-full sm:w-auto">{{ 'Guardar cambios' if user else 'Crear usuario' }}</button>
+  </form>
+  {% if user %}
+  <form method="post" action="/usuarios/{{ user.id }}/clave" class="mt-4" data-confirm="¿Generar una nueva contraseña temporal para {{ user.full_name }}? La actual dejará de funcionar.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="btn-secondary">Reiniciar contraseña</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

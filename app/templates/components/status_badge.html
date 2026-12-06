@@ -1,0 +1,14 @@
+{# Uso: {% with status=x %}{% include "components/status_badge.html" %}{% endwith %} #}
+{% set colors = {
+  "amber": "bg-amber-100 text-amber-900 ring-amber-300",
+  "blue": "bg-blue-100 text-blue-900 ring-blue-300",
+  "orange": "bg-orange-100 text-orange-900 ring-orange-300",
+  "green": "bg-green-100 text-green-900 ring-green-300",
+  "gray": "bg-gray-100 text-gray-800 ring-gray-300",
+  "red": "bg-red-100 text-red-900 ring-red-300",
+  "indigo": "bg-indigo-100 text-indigo-900 ring-indigo-300"} %}
+{% set icons = {"amber": "⏳", "blue": "✔", "orange": "↪", "green": "✅", "gray": "•", "red": "✖", "indigo": "💳"} %}
+{% set c = status | status_color %}
+<span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 {{ colors.get(c, colors['gray']) }}">
+  <span aria-hidden="true">{{ icons.get(c, "•") }}</span>{{ status | status_label }}
+</span>

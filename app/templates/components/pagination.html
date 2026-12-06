@@ -1,0 +1,8 @@
+{# Parámetros: page, pages, base_url (con ? o & al final) #}
+{% if pages and pages > 1 %}
+<nav class="mt-4 flex items-center justify-between" aria-label="Paginación">
+  {% if page > 1 %}<a class="btn-secondary" href="{{ base_url }}page={{ page - 1 }}">← Anterior</a>{% else %}<span></span>{% endif %}
+  <span class="text-sm text-gray-600">Página {{ page }} de {{ pages }}</span>
+  {% if page < pages %}<a class="btn-secondary" href="{{ base_url }}page={{ page + 1 }}">Siguiente →</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}

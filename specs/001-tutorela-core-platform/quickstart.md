@@ -9,8 +9,8 @@ funcionan. No contiene código de implementación.
 
 - Python 3.11 o superior
 - MySQL 8.0.16 o superior (local o `docker run --name tutorela-mysql -e MYSQL_ROOT_PASSWORD=... -p 3306:3306 -d mysql:8.0`)
-- Binario standalone de Tailwind CSS (solo para recompilar estilos)
-- Git (recomendado; el proyecto aún no es un repositorio)
+- Binario standalone de Tailwind CSS v3 (solo para recompilar estilos; `app/static/css/output.css` ya viene compilado)
+- Git
 
 ## 2. Puesta en marcha
 
@@ -26,7 +26,7 @@ mysql -u root -p -e "CREATE DATABASE tutorela_test CHARACTER SET utf8mb4 COLLATE
 cp .env.example .env        # completar DATABASE_URL, SECRET_KEY, STORAGE_ROOT
 alembic upgrade head        # crea tablas y siembra parámetros iniciales
 python -m app.cli create-owner --email duena@example.com --name "Dueña Demo" --document 1000000000
-uvicorn app.main:app --reload
+uvicorn app.main:create_app --factory --reload
 ```
 
 Abrir `http://localhost:8000/login`. La documentación interactiva de la API está en `/docs` solo en
@@ -36,7 +36,7 @@ entorno de desarrollo.
 
 ```bash
 pytest tests/unit                       # dominio y servicios con repositorios falsos (sin BD)
-pytest tests/integration                # repositorios y servicios contra tutorela_test (MySQL real)
+pytest tests/integration                # restricciones de BD (SQLite o MySQL) y concurrencia (solo MySQL: TEST_DATABASE_URL)
 pytest tests/api                        # permisos, validaciones y flujos HTTP
 pytest --cov=app --cov-report=term-missing
 lint-imports                            # fronteras entre módulos (import-linter)

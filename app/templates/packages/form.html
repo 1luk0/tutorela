@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Nuevo paquete{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-2xl">
+  <a href="/clientes/{{ client.id }}" class="text-sm text-brand-700">← {{ client.full_name }}</a>
+  <h1 class="mb-4 mt-1 text-2xl font-bold">Nuevo paquete de horas</h1>
+  <form method="post" action="/clientes/{{ client.id }}/paquetes/nuevo" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if error %}{% with kind="error", message=error %}{% include "components/alert.html" %}{% endwith %}{% endif %}
+    <fieldset class="mb-4">
+      <legend class="mb-2 text-sm font-medium">Tipo de paquete</legend>
+      <div class="grid grid-cols-2 gap-2">
+        {% for value, label, rate in [("INDIVIDUAL", "Individual", rates.client_rate_individual), ("GROUP", "Grupal", rates.client_rate_group)] %}
+        <label class="flex min-h-[56px] cursor-pointer flex-col justify-center rounded-lg border border-gray-300 px-3 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+          <span><input type="radio" name="package_type" value="{{ value }}" class="mr-2 h-5 w-5 align-middle" {% if form.package_type == value %}checked{% endif %}
+                 hx-get="/paquetes/cotizar" hx-trigger="change" hx-target="#quote" hx-swap="outerHTML" hx-include="[name=package_type]:checked, [name=hours]">{{ label }}</span>
+          <span class="text-xs text-gray-500">{{ rate | cop }} por hora</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% with name="hours", label="Horas compradas", value=form.hours, required=true, help="En fracciones de 15 minutos: 10, 7,5 o 12,25.",
+            attrs='inputmode="decimal" hx-get="/paquetes/cotizar" hx-trigger="keyup changed delay:300ms, change" hx-target="#quote" hx-swap="outerHTML" hx-include="[name=package_type]:checked, [name=hours]"' %}{% include "components/form_field.html" %}{% endwith %}
+    <div class="mb-4 rounded-lg bg-gray-50 px-3 py-3" aria-live="polite"><p id="quote" class="text-gray-500">Escribe las horas para calcular el valor.</p></div>
+    <fieldset class="mb-4">
+      <legend class="mb-1 text-sm font-medium">Estudiantes <span class="text-red-600">*</span></legend>
+      <p class="mb-2 text-xs text-gray-500">Individual: exactamente uno. Grupal: dos o más.</p>
+      {% if not students %}<p class="text-sm text-red-700">Primero registra estudiantes para este cliente.</p>{% endif %}
+      {% for s in students %}
+      <label class="flex min-h-[44px] items-center gap-2"><input type="checkbox" name="student_ids" value="{{ s.id }}" class="h-5 w-5" {% if s.id in form.student_ids %}checked{% endif %}> {{ s.full_name }}</label>
+      {% endfor %}
+      {% if field_errors and field_errors.student_ids %}<p class="text-sm text-red-700">{{ field_errors.student_ids }}</p>{% endif %}
+    </fieldset>
+    <fieldset class="mb-4">
+      <legend class="mb-1 text-sm font-medium">Tutores asignados <span class="text-red-600">*</span></legend>
+      <div class="grid max-h-60 overflow-y-auto sm:grid-cols-2">
+      {% for t in tutors %}
+      <label class="flex min-h-[44px] items-center gap-2"><input type="checkbox" name="tutor_ids" value="{{ t.id }}" class="h-5 w-5" {% if t.id in form.tutor_ids %}checked{% endif %}> {{ t.full_name }}</label>
+      {% endfor %}
+      </div>
+    </fieldset>
+    <button type="submit" class="btn-primary w-full sm:w-auto">Crear paquete</button>
+  </form>
+</div>
+{% endblock %}

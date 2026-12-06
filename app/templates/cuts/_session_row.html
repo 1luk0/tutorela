@@ -1,0 +1,25 @@
+{% set s = v.session %}
+<li id="session-{{ s.id }}" class="card">
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <div class="min-w-0 flex-1">
+      <p class="font-medium">{{ s.session_date | date }} · {{ s.duration_minutes | hours }} · {{ s.modality.label }}</p>
+      <p class="truncate text-sm text-gray-600">{{ v.package_label }}</p>
+    </div>
+    <span class="font-semibold tabular-nums">{{ s.total_amount | cop }}</span>
+    {% with status=s.status %}{% include "components/status_badge.html" %}{% endwith %}
+  </div>
+  {% if s.status in ("PENDIENTE_AUDITORIA", "APLAZADA") and approval_open %}
+  <form class="mt-2 flex flex-wrap items-center gap-2" hx-post="/auditoria/clases/{{ s.id }}/checks" hx-trigger="change" hx-target="#session-{{ s.id }}" hx-swap="outerHTML" data-error-target="#session-{{ s.id }}-error">
+    <label class="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border px-3 {{ 'border-green-600 bg-green-50' if s.planning_verified else 'border-gray-300' }}">
+      <input type="checkbox" name="planning" value="1" class="h-5 w-5" {% if s.planning_verified %}checked{% endif %}> Planeación verificada
+    </label>
+    <label class="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border px-3 {{ 'border-green-600 bg-green-50' if s.feedback_verified else 'border-gray-300' }}">
+      <input type="checkbox" name="feedback" value="1" class="h-5 w-5" {% if s.feedback_verified %}checked{% endif %}> Feedback verificado
+    </label>
+    <a href="/clases/{{ s.id }}/editar" class="ml-auto text-sm text-brand-700">Corregir</a>
+  </form>
+  <div id="session-{{ s.id }}-error"></div>
+  {% else %}
+  <p class="mt-1 text-xs text-gray-500">Planeación {{ '✔' if s.planning_verified else '—' }} · Feedback {{ '✔' if s.feedback_verified else '—' }}</p>
+  {% endif %}
+</li>

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Corte {{ audit.cut.cut_date | date }}{% endblock %}
+{% block content %}
+<a href="/auditoria" class="text-sm text-brand-700">← Auditoría</a>
+<div class="mb-1 mt-1 flex flex-wrap items-center gap-2">
+  <h1 class="text-2xl font-bold">Corte del {{ audit.cut.cut_date | date }}</h1>
+  {% with status=audit.cut.status %}{% include "components/status_badge.html" %}{% endwith %}
+</div>
+<p class="mb-4 text-sm text-gray-600">Fecha máxima de aprobación: <strong>{{ audit.cut.approval_deadline | datetime }}</strong>.
+  Solo entran a la cuenta de cobro las clases con <em>Planeación</em> y <em>Feedback</em> verificados; las demás pasan al corte siguiente.</p>
+{% if not audit.approval_open %}
+  {% with kind="warning", message="Este corte ya no admite aprobaciones." %}{% include "components/alert.html" %}{% endwith %}
+{% endif %}
+{% if not audit.tutors %}
+  {% with message="No hay clases registradas en este corte." %}{% include "components/empty_state.html" %}{% endwith %}
+{% else %}
+<div class="grid gap-4 lg:grid-cols-3">
+  <nav class="space-y-2" aria-label="Tutores">
+    {% for t in audit.tutors %}
+    <a href="/auditoria/cortes/{{ audit.cut.id }}?tutor={{ t.tutor_id }}" class="card block {{ 'border-brand-600 ring-1 ring-brand-600' if t.tutor_id == selected }}">
+      <p class="font-semibold">{{ t.tutor_name }}</p>
+      <p class="text-sm text-gray-600">{{ t.sessions }} clase(s) · <span class="text-green-700">{{ t.ready }} lista(s)</span>{% if t.incomplete %} · <span class="text-amber-700">{{ t.incomplete }} incompleta(s)</span>{% endif %}</p>
+      {% if t.previously_deferred %}<p class="text-xs text-orange-700">{{ t.previously_deferred }} aplazada(s) de cortes anteriores</p>{% endif %}
+      <p class="mt-1 text-sm">{% if t.approved %}<span class="font-medium text-green-700">✅ Aprobado {{ t.approved_at | datetime }}</span>{% else %}Total estimado <strong class="tabular-nums">{{ t.estimated_total | cop }}</strong>{% endif %}</p>
+    </a>
+    {% endfor %}
+  </nav>
+  <section class="lg:col-span-2">
+    {% set current = audit.tutors | selectattr("tutor_id", "equalto", selected) | first %}
+    {% if current %}
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+      <h2 class="text-lg font-semibold">{{ current.tutor_name }}</h2>
+      {% if not current.approved and audit.approval_open and principal.can(Permission.APPROVE_CUTS) %}
+      <form method="post" action="/auditoria/cortes/{{ audit.cut.id }}/tutores/{{ current.tutor_id }}/aprobar" class="ml-auto"
+            data-confirm="¿Aprobar el corte de {{ current.tutor_name }}? Se aprobarán {{ current.ready }} clase(s) y se aplazarán {{ current.incomplete }} al corte siguiente. Esta acción no se puede deshacer.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn-primary">Aprobar corte ({{ current.ready }} lista(s))</button>
+      </form>
+      {% endif %}
+    </div>
+    <ul class="space-y-2">
+      {% for v in rows %}{% with approval_open=audit.approval_open %}{% include "cuts/_session_row.html" %}{% endwith %}{% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

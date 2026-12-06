@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Mis cuentas de cobro{% endblock %}
+{% block content %}
+<h1 class="mb-4 text-2xl font-bold">Mis cuentas de cobro</h1>
+{% if not details %}
+  {% with message="Aún no tienes cuentas de cobro. Se generan cuando se aprueba tu corte." %}{% include "components/empty_state.html" %}{% endwith %}
+{% endif %}
+<ul class="space-y-3">
+  {% for d in details %}{% set i = d.invoice %}
+  <li class="card">
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex-1">
+        <p class="font-semibold">{{ i.number }}</p>
+        <p class="text-sm text-gray-600">Corte del {{ d.cut_date | date }}</p>
+      </div>
+      <span class="text-lg font-bold tabular-nums">{{ i.total | cop }}</span>
+      {% with status=i.status %}{% include "components/status_badge.html" %}{% endwith %}
+    </div>
+    {% if i.status.value == "RECHAZADA" and d.last_rejection %}
+      <div class="mt-2">{% with kind="error", message="Motivo del rechazo: " ~ d.last_rejection %}{% include "components/alert.html" %}{% endwith %}</div>
+    {% endif %}
+    {% if i.status.value == "PAGADA" %}<p class="mt-1 text-sm text-green-700">Pagada el {{ i.disbursement_date | date }}.</p>{% endif %}
+    <div class="mt-3 flex flex-wrap gap-2">
+      <a href="/cuentas/{{ i.id }}/pdf" target="_blank" rel="noopener" class="btn-secondary">Descargar PDF</a>
+      {% if i.can_upload %}
+      <form hx-post="/tutor/cuentas/{{ i.id }}/firmada" hx-encoding="multipart/form-data">
+        <label class="btn-primary cursor-pointer">
+          {{ 'Subir de nuevo firmada' if i.status.value == 'RECHAZADA' else 'Subir PDF firmado' }}
+          <input type="file" name="file" accept="application/pdf,.pdf" class="sr-only" data-autosubmit>
+        </label>
+      </form>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

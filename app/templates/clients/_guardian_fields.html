@@ -1,0 +1,12 @@
+<div class="rounded-lg border border-amber-300 bg-amber-50 p-3">
+  <p class="mb-3 text-sm text-amber-900"><strong>Estudiante menor de edad.</strong> La Ley 1098 de 2006 exige los datos del acudiente o representante legal que otorga la autorización de tratamiento de datos.</p>
+  <label for="f-guardian_id" class="mb-1 block text-sm font-medium">Acudiente <span class="text-red-600">*</span></label>
+  <select id="f-guardian_id" name="guardian_id" class="input mb-3" data-toggle-new="#new-guardian">
+    <option value="">Selecciona…</option>
+    {% for g in guardians %}<option value="{{ g.id }}" {% if form.guardian_id == g.id|string %}selected{% endif %}>{{ g.full_name }} ({{ g.relationship }})</option>{% endfor %}
+    <option value="new" {% if form.guardian_id == "new" or not guardians %}selected{% endif %}>+ Registrar nuevo acudiente</option>
+  </select>
+  <div id="new-guardian" {% if guardians and form.guardian_id != "new" %}hidden{% endif %}>
+    {% with gf=guardian_form, prefix="g_" %}{% include "clients/_guardian_inputs.html" %}{% endwith %}
+  </div>
+</div>

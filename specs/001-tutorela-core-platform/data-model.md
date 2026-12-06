@@ -80,7 +80,7 @@ Reglas: solo OWNER crea/edita (FR-001); usuarios con movimientos no se borran, s
 | setting_key | VARCHAR(64) | NOT NULL |
 | value | JSON | NOT NULL |
 | valid_from | DATETIME(6) | NOT NULL |
-| changed_by | BIGINT UNSIGNED | FK → users.id, NOT NULL |
+| changed_by | BIGINT UNSIGNED | FK → users.id, NULL (NULL = valor inicial sembrado por la migración) |
 | reason | VARCHAR(255) | NULL |
 
 Índices: `UNIQUE uq_setting_key_valid_from (setting_key, valid_from)`.

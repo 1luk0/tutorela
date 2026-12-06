@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ d.invoice.number }}{% endblock %}
+{% block content %}
+{% set i = d.invoice %}
+<a href="/cuentas" class="text-sm text-brand-700">← Cuentas de cobro</a>
+<div class="mb-4 mt-1 flex flex-wrap items-center gap-2">
+  <h1 class="text-2xl font-bold">{{ i.number }}</h1>
+  {% with status=i.status %}{% include "components/status_badge.html" %}{% endwith %}
+</div>
+<div class="grid gap-4 lg:grid-cols-3">
+  <section class="card lg:col-span-2">
+    <p class="mb-2 text-sm text-gray-600">{{ i.tutor_full_name }} · C.C. {{ i.tutor_document_number }} · Corte del {{ d.cut_date | date }}</p>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="text-left text-gray-500"><tr><th class="py-1">Fecha</th><th>Estudiante / paquete</th><th>Duración</th><th class="text-right">Valor</th></tr></thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for s in sessions %}<tr><td class="py-1">{{ s.session_date | date }}</td><td>{{ labels.get(s.package_id) }}</td><td>{{ s.duration_minutes | hours }}</td><td class="text-right tabular-nums">{{ s.total_amount | cop }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <dl class="mt-3 grid grid-cols-2 gap-y-1 border-t border-gray-200 pt-2 text-sm">
+      <dt>Honorarios</dt><dd class="text-right tabular-nums">{{ i.fees_subtotal | cop }}</dd>
+      <dt>Transporte</dt><dd class="text-right tabular-nums">{{ i.transport_subtotal | cop }}</dd>
+      <dt>Materiales</dt><dd class="text-right tabular-nums">{{ i.materials_subtotal | cop }}</dd>
+      <dt class="font-semibold">Total</dt><dd class="text-right text-lg font-bold tabular-nums">{{ i.total | cop }}</dd>
+    </dl>
+    <a href="/cuentas/{{ i.id }}/pdf" target="_blank" rel="noopener" class="btn-secondary mt-3">Ver PDF generado</a>
+  </section>
+  <section class="space-y-4">
+    <div class="card">
+      <h2 class="mb-2 font-semibold">Archivos firmados</h2>
+      {% if not d.files %}<p class="text-sm text-gray-500">El tutor aún no ha subido el archivo firmado.</p>{% endif %}
+      <ul class="space-y-2 text-sm">
+        {% for f in d.files %}
+        <li><a class="font-medium text-brand-700" href="/cuentas/{{ i.id }}/firmada/{{ f.id }}" target="_blank" rel="noopener">{{ f.original_filename }}</a>
+          <span class="text-gray-500">· {{ f.uploaded_at | datetime }}</span>
+          {% if f.review_status.value == "REJECTED" %}<p class="text-red-700">Rechazado: {{ f.rejection_reason }}</p>{% elif f.review_status.value == "ACCEPTED" %}<p class="text-green-700">Aceptado</p>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% if i.status.value == "FIRMADA_SUBIDA" %}
+    <div class="card">
+      <form method="post" action="/cuentas/{{ i.id }}/aceptar" data-confirm="¿Aprobar para pago la cuenta {{ i.number }}?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn-primary mb-3 w-full" type="submit">Aprobar para pago</button>
+      </form>
+      <form method="post" action="/cuentas/{{ i.id }}/rechazar">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="reason" class="mb-1 block text-sm font-medium">Motivo del rechazo</label>
+        <textarea id="reason" name="reason" rows="3" minlength="10" maxlength="500" required class="input mb-2" placeholder="Ej.: falta la firma en la segunda página"></textarea>
+        <button class="btn-danger w-full" type="submit">Rechazar</button>
+      </form>
+    </div>
+    {% elif i.status.value == "APROBADA_PAGO" and principal.can(Permission.MARK_INVOICE_PAID) %}
+    <form method="post" action="/cuentas/{{ i.id }}/pagar" class="card" data-confirm="¿Confirmas que la transferencia de {{ i.total | cop }} ya se realizó?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="disbursement_date" class="mb-1 block text-sm font-medium">Fecha de desembolso</label>
+      <input id="disbursement_date" type="date" name="disbursement_date" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" class="input mb-2" required>
+      <button class="btn-primary w-full" type="submit">Marcar como pagada</button>
+    </form>
+    {% elif i.status.value == "PAGADA" %}
+    <div class="card text-green-800">Pagada el {{ i.disbursement_date | date }}.</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Registrar clase{% endblock %}
+{% block content %}
+{% set live = 'hx-get="/tutor/clases/calcular" hx-trigger="change, keyup changed delay:300ms" hx-target="#quote-box" hx-include="#session-form"' %}
+<div class="mx-auto max-w-lg">
+  <h1 class="mb-1 text-2xl font-bold">Registrar clase</h1>
+  <p class="mb-4 text-sm text-gray-600">Corte actual: <strong>{{ cut.cut_date | date }}</strong> · Registra hasta el <strong>{{ cut.registration_deadline | date }}</strong>.</p>
+  {% if not packages %}
+    {% with kind="warning", message="No tienes paquetes asignados. Pide a la administración que te asigne uno." %}{% include "components/alert.html" %}{% endwith %}
+  {% else %}
+  <form id="session-form" method="post" action="/tutor/clases/nueva" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if error %}{% with kind="error", message=error %}{% include "components/alert.html" %}{% endwith %}{% endif %}
+    <div class="mb-4">
+      <label for="f-package" class="mb-1 block text-sm font-medium">Estudiante / paquete <span class="text-red-600">*</span></label>
+      <select id="f-package" name="package_id" class="input" required {{ live | safe }}>
+        {% if packages | length > 1 %}<option value="">Selecciona…</option>{% endif %}
+        {% for pk in packages %}<option value="{{ pk.id }}" {% if form.package_id == pk.id|string %}selected{% endif %}>{{ pk.label }}</option>{% endfor %}
+      </select>
+      {% if field_errors and field_errors.package_id %}<p class="text-sm text-red-700">{{ field_errors.package_id }}</p>{% endif %}
+    </div>
+    {% with name="session_date", label="Fecha de la clase", value=form.session_date, type="date", required=true, attrs='max="' ~ today.isoformat() ~ '" ' ~ live %}{% include "components/form_field.html" %}{% endwith %}
+    {% include "sessions/_duration.html" %}
+    {% with name="materials_amount", label="Materiales didácticos (opcional)", value=form.materials_amount, help="Valor en pesos, sin soporte. Máximo " ~ (settings.materials_cap_per_hour | cop) ~ " por hora de clase.", attrs='inputmode="numeric" placeholder="0" ' ~ live %}{% include "components/form_field.html" %}{% endwith %}
+    <div id="quote-box" class="mb-4" aria-live="polite" hx-get="/tutor/clases/calcular" hx-trigger="load" hx-include="#session-form"></div>
+    <button type="submit" class="btn-primary w-full text-lg">Registrar clase</button>
+  </form>
+  {% endif %}
+  <a href="/tutor/clases" class="mt-4 block text-center text-brand-700">Ver mis clases</a>
+</div>
+{% endblock %}

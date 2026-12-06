@@ -1,0 +1,21 @@
+{% set s = v.session %}
+<li class="card flex flex-wrap items-center gap-x-3 gap-y-1">
+  <div class="min-w-0 flex-1">
+    <p class="font-medium">{{ s.session_date | date }} · {{ s.duration_minutes | hours }} · {{ s.modality.label }}</p>
+    <p class="truncate text-sm text-gray-600">{{ v.package_label }}</p>
+    <p class="text-xs text-gray-500">Planeación {{ '✔' if s.planning_verified else '—' }} · Feedback {{ '✔' if s.feedback_verified else '—' }}{% if s.was_deferred %} · Viene de un corte anterior{% endif %}</p>
+  </div>
+  <div class="flex flex-col items-end gap-1">
+    <span class="font-semibold tabular-nums">{{ s.total_amount | cop }}</span>
+    {% with status=s.status %}{% include "components/status_badge.html" %}{% endwith %}
+  </div>
+  {% if v.can_modify %}
+  <div class="flex w-full justify-end gap-2">
+    <a href="/clases/{{ s.id }}/editar" class="btn-secondary px-3 text-sm">Editar</a>
+    <form method="post" action="/clases/{{ s.id }}/eliminar" data-confirm="¿Eliminar la clase del {{ s.session_date | date }}? Las horas vuelven al paquete.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn-secondary px-3 text-sm text-red-700" type="submit">Eliminar</button>
+    </form>
+  </div>
+  {% endif %}
+</li>

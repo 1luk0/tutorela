@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-end gap-3">
+  <div><h1 class="text-2xl font-bold">Dashboard financiero</h1><p class="text-gray-600">{{ s.period.label }}</p></div>
+</div>
+{% if error %}{% with kind="error", message=error %}{% include "components/alert.html" %}{% endwith %}{% endif %}
+<form method="get" class="card mb-4 grid gap-3 sm:grid-cols-4">
+  <div><label class="mb-1 block text-sm font-medium" for="month">Mes</label><input id="month" type="month" name="month" value="{{ filters.month }}" class="input"></div>
+  <div><label class="mb-1 block text-sm font-medium" for="cut_id">Quincena</label>
+    <select id="cut_id" name="cut_id" class="input"><option value="">—</option>
+      {% for cut in cuts %}<option value="{{ cut.id }}" {% if filters.cut_id == cut.id %}selected{% endif %}>Corte {{ cut.cut_date | date }}</option>{% endfor %}
+    </select></div>
+  <div class="grid grid-cols-2 gap-2 sm:col-span-1">
+    <div><label class="mb-1 block text-sm font-medium" for="desde">Desde</label><input id="desde" type="date" name="desde" value="{{ filters.desde }}" class="input px-2"></div>
+    <div><label class="mb-1 block text-sm font-medium" for="hasta">Hasta</label><input id="hasta" type="date" name="hasta" value="{{ filters.hasta }}" class="input px-2"></div>
+  </div>
+  <div class="flex items-end gap-2"><button class="btn-primary flex-1" type="submit">Ver</button><a class="btn-secondary" href="/dashboard">Mes actual</a></div>
+</form>
+<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="card"><p class="text-sm text-gray-500">Ingresos cobrados</p><p class="text-2xl font-bold tabular-nums text-green-700">{{ s.income_paid | cop }}</p>
+    <p class="text-xs text-gray-500">Paquetes {{ s.income_packages_paid | cop }} · Cargos extra {{ s.income_extra_paid | cop }}</p></div>
+  <div class="card"><p class="text-sm text-gray-500">Ingresos por cobrar</p><p class="text-2xl font-bold tabular-nums text-amber-700">{{ s.income_pending | cop }}</p>
+    <p class="text-xs text-gray-500">{{ s.packages_sold }} paquete(s) vendido(s) en el periodo</p></div>
+  <div class="card"><p class="text-sm text-gray-500">Egresos pagados</p><p class="text-2xl font-bold tabular-nums">{{ s.expenses_paid | cop }}</p>
+    <p class="text-xs text-gray-500">{{ s.expenses_paid_count }} cuenta(s) de cobro pagada(s)</p></div>
+  <div class="card"><p class="text-sm text-gray-500">Egresos pendientes</p><p class="text-2xl font-bold tabular-nums text-red-700">{{ s.expenses_pending | cop }}</p>
+    <p class="text-xs text-gray-500">{{ s.expenses_pending_count }} cuenta(s) sin pagar</p></div>
+</div>
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+  <section class="card">
+    <h2 class="mb-2 font-semibold">Horas dictadas</h2>
+    <p class="text-3xl font-bold tabular-nums">{{ s.total_minutes | hours }}</p>
+    <p class="mb-3 text-sm text-gray-600">{{ s.sessions_count }} clase(s) · aprobadas {{ s.approved_minutes | hours }} · por auditar {{ s.pending_minutes | hours }}</p>
+    {% if s.hours_by_tutor %}
+    <table class="w-full text-sm"><thead class="text-left text-gray-500"><tr><th class="py-1">Tutor</th><th class="text-right">Horas</th></tr></thead>
+      <tbody class="divide-y divide-gray-100">{% for t in s.hours_by_tutor %}<tr><td class="py-1">{{ t.tutor_name }}</td><td class="text-right tabular-nums">{{ t.minutes | hours }}</td></tr>{% endfor %}</tbody></table>
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2 class="mb-2 font-semibold">Alertas de deuda / renovación <span class="ml-1 rounded-full bg-red-100 px-2 text-sm text-red-800">{{ s.alerts | length }}</span></h2>
+    {% if not s.alerts %}<p class="text-sm text-gray-500">No hay paquetes sin saldo.</p>{% endif %}
+    <ul class="divide-y divide-gray-100 text-sm">
+      {% for a in s.alerts %}<li><a href="/paquetes/{{ a.package_id }}" class="flex items-center gap-2 py-2 hover:bg-gray-50"><span class="truncate">{{ a.label }}</span><span class="ml-auto font-semibold tabular-nums {{ 'text-red-700' if a.balance_minutes < 0 else 'text-amber-700' }}">{{ a.balance_minutes | hours }}</span></a></li>{% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

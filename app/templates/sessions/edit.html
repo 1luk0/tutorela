@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Corregir clase{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-lg">
+  <a href="{{ '/auditoria/cortes/' ~ s.cut_id if is_auditor else '/tutor/clases' }}" class="text-sm text-brand-700">← Volver</a>
+  <h1 class="mb-1 mt-1 text-2xl font-bold">{{ 'Corregir clase' if is_auditor else 'Editar clase' }}</h1>
+  <p class="mb-4 text-sm text-gray-600">{{ label }} · {% with status=s.status %}{% include "components/status_badge.html" %}{% endwith %}</p>
+  <form method="post" action="/clases/{{ s.id }}/editar" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="version" value="{{ s.version }}">
+    {% if error %}{% with kind="error", message=error %}{% include "components/alert.html" %}{% endwith %}{% endif %}
+    {% with name="session_date", label="Fecha de la clase", value=form.session_date, type="date", required=true, attrs='max="' ~ today.isoformat() ~ '"' %}{% include "components/form_field.html" %}{% endwith %}
+    {% include "sessions/_duration.html" %}
+    {% with name="materials_amount", label="Materiales didácticos", value=form.materials_amount, attrs='inputmode="numeric"' %}{% include "components/form_field.html" %}{% endwith %}
+    {% if is_auditor %}
+    {% with name="reason", label="Motivo de la corrección", value=form.reason, required=true, help="Queda registrado y se notifica al tutor.", attrs='maxlength="500" minlength="5"' %}{% include "components/form_field.html" %}{% endwith %}
+    {% endif %}
+    <button type="submit" class="btn-primary w-full">Guardar</button>
+  </form>
+  <form method="post" action="/clases/{{ s.id }}/eliminar" class="card mt-4" data-confirm="¿Eliminar esta clase? Las horas vuelven al paquete.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if is_auditor %}
+    <label for="f-delete-reason" class="mb-1 block text-sm font-medium">Motivo de la eliminación <span class="text-red-600">*</span></label>
+    <input id="f-delete-reason" name="reason" class="input mb-4" required minlength="5" maxlength="500">
+    {% endif %}
+    <button type="submit" class="btn-danger w-full">Eliminar clase</button>
+  </form>
+</div>
+{% endblock %}
