@@ -27,6 +27,7 @@ from app.modules.clients_packages.models import (
     Student,
 )
 from app.modules.clients_packages.schemas import (
+    CashInSummary,
     ClientCreate,
     ClientDetail,
     ClientDTO,
@@ -38,6 +39,7 @@ from app.modules.clients_packages.schemas import (
     PackageDTO,
     PackageQuote,
     PackageRef,
+    PrepaidBalance,
     SettleDebtRequest,
     SettlementDTO,
     StudentCreate,
@@ -405,6 +407,35 @@ class PackageService:
         return ConsumeResult(package_id=package.id, balance_minutes=package.balance_minutes,
                              alert_activated=False, debt_alert_active=package.debt_alert_active)
 
+    def cash_in(self, since: date) -> CashInSummary:
+        """Cobrado desde `since` (fecha de pago) y todo lo pendiente por cobrar a la fecha."""
+        zero = to_money(0)
+        packages = self._packages.list(None, None, None)
+        extras = self._settlements.extra_charges_between(date(2000, 1, 1), self._clock.today())
+        collected = sum((p.total_value for p in packages if p.payment_status is
+                         PaymentStatus.PAID and p.paid_on and p.paid_on >= since), zero)
+        collected += sum((s.amount or zero for s in extras if s.payment_status is
+                          PaymentStatus.PAID and s.paid_on and s.paid_on >= since), zero)
+        pending_pk = [p for p in packages if p.payment_status is not PaymentStatus.PAID]
+        pending_ex = [s for s in extras if s.payment_status is not PaymentStatus.PAID]
+        receivable = sum((p.total_value for p in pending_pk), zero) + sum(
+            (s.amount or zero for s in pending_ex), zero)
+        debt = [p for p in packages if p.is_active and p.balance_minutes < 0]
+        return CashInSummary(collected=to_money(collected), receivable=to_money(receivable),
+                             receivable_count=len(pending_pk) + len(pending_ex),
+                             active_packages=sum(1 for p in packages if p.is_active),
+                             debt_packages=len(debt),
+                             debt_minutes=sum(p.debt_minutes for p in debt))
+
+    def prepaid_balance(self) -> PrepaidBalance:
+        """Saldo prepagado a la fecha, valorado a la tarifa con la que se vendió cada paquete."""
+        active = [p for p in self._packages.list(None, PackageStatus.ACTIVE, None)
+                  if p.balance_minutes > 0]
+        value = sum((hours_from_minutes(p.balance_minutes) * p.applied_rate_per_hour
+                     for p in active), to_money(0))
+        return PrepaidBalance(minutes=sum(p.balance_minutes for p in active),
+                              value=to_money(value), packages_count=len(active))
+
     def income_summary(self, start: date, end: date) -> IncomeSummary:
         """Ingresos del periodo por fecha de venta (FR-040)."""
         zero = to_money(0)
@@ -428,11 +459,14 @@ class PackageService:
     def _notify_debt(self, package: HourPackage) -> None:
         client = self._clients.get(package.client_id)
         name = client.full_name if client else f"cliente {package.client_id}"
-        state = "en deuda" if package.balance_minutes < 0 else "sin saldo"
+        if package.balance_minutes < 0:
+            state = f"quedó en deuda de {format_hours(package.debt_minutes)}"
+        else:
+            state = "se quedó sin horas disponibles"
         self._notifications.notify_role(
             Role.OWNER, NotificationType.DEBT_ALERT, "Alerta de deuda / renovación",
-            f"El paquete #{package.id} de {name} quedó {state} "
-            f"({format_hours(package.balance_minutes)}).",
+            f"El paquete #{package.id} de {name} {state}. Las clases siguientes se "
+            "registran igual y aumentan la deuda; revise la renovación.",
             link_path="/paquetes/alertas")
 
     def _label(self, package: HourPackage) -> str:

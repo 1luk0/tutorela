@@ -162,7 +162,7 @@ class World:
         from app.modules.dashboard.services import DashboardService
 
         return DashboardService(self.packages, self.invoices, self.sessions, self.cut_calendar,
-                                self.users)
+                                self.users, self.settings, self.clients)
 
     # ---------- datos de ejemplo ----------
     def make_client(self, name: str = "Familia Pérez") -> Any:

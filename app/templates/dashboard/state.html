@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Estado actual de la empresa{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-end gap-3">
+  <div>
+    <h1 class="text-2xl font-bold">Estado actual de la empresa</h1>
+    <p class="text-gray-600">Al {{ st.as_of | date }}</p>
+  </div>
+  <div class="ml-auto flex flex-wrap gap-2">
+    <a class="btn-secondary" href="/dashboard">Dashboard del mes</a>
+    <a class="btn-secondary" href="/dashboard/anual">Resumen anual</a>
+  </div>
+</div>
+
+<section class="mb-4 grid gap-4 lg:grid-cols-3">
+  <div class="card lg:col-span-2" aria-labelledby="cash-title">
+    <p id="cash-title" class="text-sm font-medium text-gray-500">Dinero disponible (estimado)</p>
+    <p class="text-4xl font-bold tabular-nums {{ 'text-green-700' if st.cash_available >= 0 else 'text-red-700' }}">{{ st.cash_available | cop }}</p>
+    <dl class="mt-3 divide-y divide-gray-100 text-sm sm:text-base">
+      <div class="flex justify-between gap-4 py-2"><dt>Saldo inicial de caja{% if st.opening_date %} <span class="text-gray-500">({{ st.opening_date | date }})</span>{% endif %}</dt>
+        <dd class="tabular-nums">{{ st.opening_cash | cop }}</dd></div>
+      <div class="flex justify-between gap-4 py-2"><dt>+ Cobrado a clientes desde entonces</dt><dd class="tabular-nums">{{ st.collected_since | cop }}</dd></div>
+      <div class="flex justify-between gap-4 py-2"><dt>− Pagado a tutores desde entonces</dt><dd class="tabular-nums">{{ st.paid_since | cop }}</dd></div>
+    </dl>
+    <p class="mt-2 text-xs text-gray-500">Estimación con lo que registra Tutorela: no incluye otros gastos (arriendo, servicios…). Para que coincida con el banco, actualice el
+      <a class="font-medium text-brand-700 underline" href="/configuracion">saldo inicial de caja</a> cuando concilie con el extracto.</p>
+  </div>
+  <div class="card" aria-labelledby="net-title">
+    <p id="net-title" class="text-sm font-medium text-gray-500">Posición neta</p>
+    <p class="text-3xl font-bold tabular-nums {{ 'text-red-700' if st.net_position < 0 else '' }}">{{ st.net_position | cop }}</p>
+    <p class="mt-1 text-xs text-gray-500">Dinero disponible + por cobrar − por pagar − clases sin liquidar.</p>
+    <dl class="mt-3 divide-y divide-gray-100 text-sm">
+      <div class="flex justify-between gap-3 py-2"><dt>Por cobrar a clientes <span class="block text-xs text-gray-500">{{ st.receivable_count }} pendiente(s)</span></dt><dd class="tabular-nums text-amber-700">{{ st.receivable | cop }}</dd></div>
+      <div class="flex justify-between gap-3 py-2"><dt>Por pagar a tutores <span class="block text-xs text-gray-500">{{ st.payable_count }} cuenta(s) de cobro</span></dt><dd class="tabular-nums text-red-700">{{ st.payable | cop }}</dd></div>
+      <div class="flex justify-between gap-3 py-2"><dt>Clases sin liquidar <span class="block text-xs text-gray-500">{{ st.unbilled_count }} clase(s) aún sin cuenta</span></dt><dd class="tabular-nums text-red-700">{{ st.unbilled | cop }}</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Compromisos y operación">
+  <div class="card">
+    <p class="text-sm text-gray-500">Horas prepagadas sin dictar</p>
+    <p class="text-2xl font-bold tabular-nums">{{ st.prepaid_minutes | hours }}</p>
+    <p class="text-xs text-gray-500">{{ st.prepaid_value | cop }} por prestar · {{ st.active_packages }} paquete(s) activo(s)</p>
+  </div>
+  <a class="card block hover:border-brand-500" href="/paquetes/alertas">
+    <p class="text-sm text-gray-500">Paquetes en deuda</p>
+    <p class="text-2xl font-bold tabular-nums {{ 'text-red-700' if st.debt_packages else '' }}">{{ st.debt_packages }}</p>
+    <p class="text-xs text-gray-500">{% if st.debt_packages %}{{ st.debt_minutes | hours }} consumidas sin saldo{% else %}Ningún paquete en negativo{% endif %}</p>
+  </a>
+  <div class="card">
+    <p class="text-sm text-gray-500">Equipo y clientes</p>
+    <p class="text-2xl font-bold tabular-nums">{{ st.active_tutors }} <span class="text-base font-medium text-gray-600">tutores</span></p>
+    <p class="text-xs text-gray-500">{{ st.active_clients }} cliente(s) activo(s)</p>
+  </div>
+  <a class="card block hover:border-brand-500" href="/auditoria">
+    <p class="text-sm text-gray-500">Corte actual · {{ st.cut_date | date }}</p>
+    <p class="text-2xl font-bold tabular-nums">{{ st.pending_audit }} <span class="text-base font-medium text-gray-600">por auditar</span></p>
+    <p class="text-xs text-gray-500">Registro hasta {{ st.registration_deadline | date }} · aprobación hasta {{ st.approval_deadline | datetime }}</p>
+  </a>
+</section>
+
+<section class="card" aria-labelledby="todo-title">
+  <h2 id="todo-title" class="mb-2 font-semibold">Pendientes de gestión</h2>
+  <ul class="divide-y divide-gray-100 text-sm sm:text-base">
+    <li class="flex items-center gap-3 py-2"><span class="flex-1">Cuentas de cobro firmadas por revisar</span>
+      <a class="font-semibold tabular-nums text-brand-700 underline" href="/cuentas">{{ st.pending_review }}</a></li>
+    <li class="flex items-center gap-3 py-2"><span class="flex-1">Cuentas de cobro por pagar</span>
+      <a class="font-semibold tabular-nums text-brand-700 underline" href="/cuentas?estado=APROBADA_PAGO">{{ st.payable_count }}</a></li>
+    <li class="flex items-center gap-3 py-2"><span class="flex-1">Clases por auditar</span>
+      <a class="font-semibold tabular-nums text-brand-700 underline" href="/auditoria">{{ st.pending_audit }}</a></li>
+    <li class="flex items-center gap-3 py-2"><span class="flex-1">Clases aplazadas al siguiente corte</span>
+      <span class="font-semibold tabular-nums">{{ st.deferred_sessions }}</span></li>
+    <li class="flex items-center gap-3 py-2"><span class="flex-1">Paquetes y cargos por cobrar</span>
+      <a class="font-semibold tabular-nums text-brand-700 underline" href="/clientes">{{ st.receivable_count }}</a></li>
+  </ul>
+</section>
+{% endblock %}

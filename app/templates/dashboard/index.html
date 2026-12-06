@@ -3,6 +3,10 @@
 {% block content %}
 <div class="mb-4 flex flex-wrap items-end gap-3">
   <div><h1 class="text-2xl font-bold">Dashboard financiero</h1><p class="text-gray-600">{{ s.period.label }}</p></div>
+  <div class="ml-auto flex flex-wrap gap-2">
+    <a class="btn-primary" href="/estado">Estado actual</a>
+    <a class="btn-secondary" href="/dashboard/anual">Balance y resumen anual</a>
+  </div>
 </div>
 {% if error %}{% with kind="error", message=error %}{% include "components/alert.html" %}{% endwith %}{% endif %}
 <form method="get" class="card mb-4 grid gap-3 sm:grid-cols-4">

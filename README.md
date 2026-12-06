@@ -44,6 +44,9 @@ Luego abra `http://localhost:8000/login`. Al arrancar, la app corre los trabajos
 (cierre de aprobaciones y recordatorios de registro) y los programa a las 00:05 y 07:00, hora de
 Bogotá. También se pueden correr a mano con `python -m app.cli run-daily-jobs`.
 
+Para ver la app con contenido: `python -m app.cli seed-demo` crea un auxiliar, 4 tutores, clientes,
+paquetes, clases y cuentas de cobro en distintos estados (contraseña de las cuentas demo: `Demo12345!`).
+
 Si la Dueña olvida su contraseña: `python -m app.cli reset-password --email duena@example.com`
 (la pide dos veces). Las cuentas de tutores y auxiliares se restablecen desde **Usuarios**.
 

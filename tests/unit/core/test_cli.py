@@ -45,3 +45,21 @@ def test_ask_password_requires_matching_confirmation(monkeypatch: pytest.MonkeyP
     assert cli._ask_password(allow_generate=False) == "ClaveLarga123"
     out = capsys.readouterr().out
     assert "al menos 10" in out and "no coinciden" in out
+
+
+def test_seed_demo_creates_full_scenario(cli_services: Any, client: Any, capsys: Any) -> None:
+    assert cli.main(["create-owner", "--email", "duena@example.com", "--name", "Dueña Demo",
+                     "--document", "1000000000", "--password", "ClaveInicial1"]) == 0
+    assert cli.main(["seed-demo"]) == 0
+    out = capsys.readouterr().out
+    assert "ana.demo@example.com" in out and "Demo12345!" in out
+    assert cli.main(["seed-demo"]) == 1  # no duplica
+    assert "ya existen" in capsys.readouterr().err
+
+    assert _login(client, "duena@example.com", "ClaveInicial1") == 204
+    statuses = sorted(i["status"] for i in client.get("/api/v1/invoices").json())
+    assert statuses == ["FIRMADA_SUBIDA", "PAGADA", "RECHAZADA"]
+    assert len(client.get("/api/v1/packages/alerts").json()) == 1
+    assert client.get("/api/v1/dashboard/summary").status_code == 200
+    assert _login(client, "ana.demo@example.com", "Demo12345!") == 204
+    assert client.get("/api/v1/notifications/unread-count").json()["count"] >= 3

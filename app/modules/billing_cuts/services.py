@@ -28,6 +28,7 @@ from app.modules.billing_cuts.models import (
 )
 from app.modules.billing_cuts.schemas import (
     ApprovalResult,
+    CashOutSummary,
     CutAudit,
     ExpenseSummary,
     InvoiceDetail,
@@ -307,6 +308,15 @@ class InvoiceService:
                               paid_count=len(paid),
                               pending=to_money(sum((i.total for i in unpaid), Decimal(0))),
                               pending_count=len(unpaid))
+
+    def cash_out(self, since: date) -> CashOutSummary:
+        """Pagado a tutores desde `since` (fecha de desembolso) y cuentas aún sin pagar."""
+        paid = self._invoices.paid_between(since, date(9999, 12, 31))
+        unpaid = self._invoices.unpaid()
+        return CashOutSummary(paid=to_money(sum((i.total for i in paid), Decimal(0))),
+                              payable=to_money(sum((i.total for i in unpaid), Decimal(0))),
+                              payable_count=len(unpaid),
+                              pending_review=self.pending_review_count())
 
     def pending_review_count(self) -> int:
         return len(self._invoices.list(InvoiceStatus.FIRMADA_SUBIDA))

@@ -2,6 +2,7 @@
 
     python -m app.cli create-owner --email duena@example.com --name "Dueña" --document 1000000000
     python -m app.cli reset-password --email duena@example.com
+    python -m app.cli seed-demo
     python -m app.cli run-daily-jobs
 """
 
@@ -81,6 +82,31 @@ def _create_owner(args: argparse.Namespace) -> int:
     return 0
 
 
+def _seed_demo(_: argparse.Namespace) -> int:
+    from app.demo_seed import DEMO_PASSWORD, seed_demo
+    from app.main import build_services
+
+    services = build_services()
+    session = services.db.new_session()
+    try:
+        summary = seed_demo(Container(services, session))
+        session.commit()
+    except DomainError as exc:
+        session.rollback()
+        print(f"Error: {exc.message}", file=sys.stderr)
+        return 1
+    finally:
+        session.close()
+    print("Datos de demostración creados:")
+    for line in summary.lines:
+        print(f"  - {line}")
+    print()
+    print(f"Cuentas (contraseña para todas: {DEMO_PASSWORD}):")
+    for role, email in summary.accounts:
+        print(f"  {role:<18} {email}")
+    return 0
+
+
 def _run_daily_jobs(_: argparse.Namespace) -> int:
     from app.jobs.scheduler import run_daily_jobs
     from app.main import build_services
@@ -108,6 +134,9 @@ def main(argv: list[str] | None = None) -> int:
     reset.add_argument("--email", required=True)
     reset.add_argument("--password", default=None)
     reset.set_defaults(func=_reset_password)
+
+    demo = sub.add_parser("seed-demo", help="Llena la base con datos de demostración")
+    demo.set_defaults(func=_seed_demo)
 
     jobs = sub.add_parser("run-daily-jobs", help="Ejecuta recordatorios y cierre de cortes")
     jobs.set_defaults(func=_run_daily_jobs)

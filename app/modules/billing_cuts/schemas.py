@@ -114,6 +114,15 @@ class CutAudit(BaseModel):
     approval_open: bool
 
 
+class CashOutSummary(BaseModel):
+    """Pagos a tutores desde una fecha (por fecha de desembolso) y cuentas aún sin pagar."""
+
+    paid: Decimal
+    payable: Decimal
+    payable_count: int
+    pending_review: int
+
+
 class ExpenseSummary(BaseModel):
     paid: Decimal
     paid_count: int

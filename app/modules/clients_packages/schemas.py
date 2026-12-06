@@ -260,6 +260,25 @@ class ConsumeResult(BaseModel):
     debt_alert_active: bool
 
 
+class CashInSummary(BaseModel):
+    """Cobros a clientes desde una fecha (por fecha de pago) y lo pendiente por cobrar."""
+
+    collected: Decimal
+    receivable: Decimal
+    receivable_count: int
+    active_packages: int
+    debt_packages: int
+    debt_minutes: int
+
+
+class PrepaidBalance(BaseModel):
+    """Horas ya vendidas que aún no se han dictado (saldo positivo de paquetes activos)."""
+
+    minutes: int
+    value: Decimal
+    packages_count: int
+
+
 class IncomeSummary(BaseModel):
     packages_paid: Decimal
     packages_pending: Decimal

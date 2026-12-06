@@ -15,6 +15,7 @@ DEFAULT_VALUES: dict[SettingKey, object] = {
     SettingKey.REGISTRATION_OFFSET_DAYS: 1,
     SettingKey.APPROVAL_DEADLINE_OFFSET_DAYS: 0,
     SettingKey.MAX_UPLOAD_MB: 5,
+    SettingKey.OPENING_CASH: "0.00",
 }
 
 

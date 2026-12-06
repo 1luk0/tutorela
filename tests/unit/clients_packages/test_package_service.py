@@ -115,3 +115,15 @@ def test_get_for_tutor_requires_assignment(w: World) -> None:
 def test_audit_recorded_on_create(w: World) -> None:
     w.make_package()
     assert any(e["action"] == "PACKAGE_CREATED" for e in w.audit.entries)
+
+
+def test_debt_alert_message_is_clear(w: World) -> None:
+    zero = w.make_package(minutes=120)
+    w.packages.consume(zero.id, 120)
+    debt = w.make_package(minutes=60)
+    w.packages.consume(debt.id, 150)
+    w.packages.consume(debt.id, 60)  # ya activa: no repite la notificación
+    messages = [n.message for n in w.notification_repo.of_type(NotificationType.DEBT_ALERT)]
+    assert len(messages) == 2
+    assert "se quedó sin horas disponibles" in messages[0] and "0 min" not in messages[0]
+    assert "quedó en deuda de 1 h 30 min" in messages[1]

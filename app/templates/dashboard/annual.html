@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Balance y resumen anual {{ a.year }}{% endblock %}
+{% block content %}
+{% set b = a.balance %}
+<div class="mb-4 flex flex-wrap items-end gap-3">
+  <div>
+    <h1 class="text-2xl font-bold">Balance y resumen anual</h1>
+    <p class="text-gray-600">Año {{ a.year }} · cifras de paquetes vendidos y cuentas de cobro</p>
+  </div>
+  <form method="get" class="ml-auto flex items-end gap-2">
+    <div><label class="mb-1 block text-sm font-medium" for="anio">Año</label>
+      <select id="anio" name="anio" class="input" data-autosubmit>
+        {% for y in a.years %}<option value="{{ y }}" {% if y == a.year %}selected{% endif %}>{{ y }}</option>{% endfor %}
+      </select></div>
+    <noscript><button class="btn-primary" type="submit">Ver</button></noscript>
+    <a class="btn-secondary" href="/dashboard">Dashboard del mes</a>
+  </form>
+</div>
+{% if error %}{% with kind="error", message=error %}{% include "components/alert.html" %}{% endwith %}{% endif %}
+
+<section class="mb-4 grid gap-4 lg:grid-cols-3" aria-labelledby="balance-title">
+  <div class="card lg:col-span-2">
+    <h2 id="balance-title" class="mb-3 font-semibold">Balance general {{ a.year }}</h2>
+    <dl class="divide-y divide-gray-100 text-sm sm:text-base">
+      <div class="flex justify-between gap-4 py-2"><dt>Ingresos cobrados</dt><dd class="tabular-nums font-medium">{{ b.income_paid | cop }}</dd></div>
+      <div class="flex justify-between gap-4 py-2"><dt>Egresos pagados a tutores</dt><dd class="tabular-nums font-medium">− {{ b.expenses_paid | cop }}</dd></div>
+      <div class="flex justify-between gap-4 py-2 text-lg font-bold"><dt>Utilidad de caja</dt>
+        <dd class="tabular-nums {{ 'text-green-700' if b.cash_result >= 0 else 'text-red-700' }}">{{ b.cash_result | cop }}</dd></div>
+      <div class="flex justify-between gap-4 py-2"><dt>Por cobrar a clientes</dt><dd class="tabular-nums text-amber-700">{{ b.receivable | cop }}</dd></div>
+      <div class="flex justify-between gap-4 py-2"><dt>Por pagar a tutores</dt><dd class="tabular-nums text-red-700">{{ b.payable | cop }}</dd></div>
+      <div class="flex justify-between gap-4 py-2 font-semibold"><dt>Resultado proyectado <span class="block text-xs font-normal text-gray-500">si se cobra y paga todo lo pendiente</span></dt>
+        <dd class="tabular-nums">{{ b.projected_result | cop }}</dd></div>
+    </dl>
+  </div>
+  <div class="card">
+    <h2 class="mb-2 font-semibold">Horas prepagadas sin dictar</h2>
+    <p class="text-3xl font-bold tabular-nums">{{ b.prepaid_minutes | hours }}</p>
+    <p class="mt-1 text-sm text-gray-600">Equivalen a <strong class="tabular-nums">{{ b.prepaid_value | cop }}</strong> ya vendidos que la empresa aún debe prestar, en {{ b.prepaid_packages }} paquete(s) activo(s).</p>
+    <p class="mt-2 text-xs text-gray-500">Saldo a la fecha de hoy, valorado a la tarifa con que se vendió cada paquete.</p>
+  </div>
+</section>
+
+<section class="card mb-4" aria-labelledby="chart-title">
+  <div class="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+    <h2 id="chart-title" class="font-semibold">Ingresos cobrados vs. egresos pagados por mes</h2>
+    <ul class="ml-auto flex gap-4 text-sm text-gray-600" aria-label="Leyenda">
+      <li class="flex items-center gap-1.5"><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="3" fill="{{ income_color }}"/></svg>Ingresos cobrados</li>
+      <li class="flex items-center gap-1.5"><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="3" fill="{{ expense_color }}"/></svg>Egresos pagados</li>
+    </ul>
+  </div>
+  {% if chart.empty %}
+    <p class="py-8 text-center text-sm text-gray-500">Aún no hay ingresos cobrados ni egresos pagados en {{ a.year }}.</p>
+  {% else %}
+  {# dir="rtl": en pantallas angostas el desplazamiento arranca en los meses más recientes #}
+  <div class="overflow-x-auto" dir="rtl">
+    <svg dir="ltr" direction="ltr" style="direction: ltr" viewBox="0 0 {{ chart.width }} {{ chart.height }}" class="h-auto w-full min-w-[560px]" role="img"
+         aria-label="Gráfica de barras de ingresos cobrados y egresos pagados por mes en {{ a.year }}; los valores están en la tabla siguiente.">
+      {% for t in chart.ticks %}
+        <line x1="{{ chart.left }}" x2="{{ chart.right_x }}" y1="{{ t.y }}" y2="{{ t.y }}" stroke="{{ '#c2c2c2' if loop.first else '#e7e7e7' }}" stroke-width="1"/>
+        <text x="{{ chart.left - 8 }}" y="{{ t.y + 4 }}" text-anchor="end" font-size="12" fill="#666666">{{ t.label }}</text>
+      {% endfor %}
+      {% for g in chart.groups %}
+        <g>
+          <title>{{ g.title }}</title>
+          <rect x="{{ g.x }}" y="0" width="{{ g.width }}" height="{{ chart.baseline_y }}" fill="transparent" class="hover:fill-gray-100"/>
+          {% for bar in g.bars %}<path d="{{ bar.path }}" fill="{{ bar.color }}"/>{% endfor %}
+          <text x="{{ g.label_x }}" y="{{ chart.height - 8 }}" text-anchor="middle" font-size="12" fill="{{ '#b0b0b0' if g.is_future else '#666666' }}">{{ g.label }}</text>
+        </g>
+      {% endfor %}
+    </svg>
+  </div>
+  <p class="mt-1 text-xs text-gray-500">Pase el mouse (o toque) sobre un mes para ver sus cifras. En el celular, deslice la gráfica para ver los meses anteriores.</p>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="table-title">
+  <h2 id="table-title" class="mb-2 font-semibold">Resumen mes a mes</h2>
+  <div class="overflow-x-auto">
+    <table class="w-full min-w-[720px] text-sm">
+      <thead class="text-left text-gray-500">
+        <tr class="border-b border-gray-200">
+          <th class="py-2 pr-2">Mes</th>
+          <th class="py-2 pr-2 text-right">Ingresos cobrados</th>
+          <th class="py-2 pr-2 text-right">Por cobrar</th>
+          <th class="py-2 pr-2 text-right">Egresos pagados</th>
+          <th class="py-2 pr-2 text-right">Por pagar</th>
+          <th class="py-2 pr-2 text-right">Utilidad</th>
+          <th class="py-2 pr-2 text-right">Horas</th>
+          <th class="py-2 pr-2 text-right">Clases</th>
+          <th class="py-2 text-right">Paquetes</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100 tabular-nums">
+        {% for m in a.months %}
+        <tr class="{{ 'text-gray-400' if m.is_future else '' }}">
+          <td class="py-2 pr-2 font-medium">{{ m.label }}</td>
+          {% if m.is_future %}<td colspan="8" class="py-2 text-right text-xs">—</td>{% else %}
+          <td class="py-2 pr-2 text-right {{ 'text-gray-400' if not m.income_paid }}">{{ m.income_paid | cop }}</td>
+          <td class="py-2 pr-2 text-right {{ 'text-amber-700' if m.income_pending else 'text-gray-400' }}">{{ m.income_pending | cop }}</td>
+          <td class="py-2 pr-2 text-right {{ 'text-gray-400' if not m.expenses_paid }}">{{ m.expenses_paid | cop }}</td>
+          <td class="py-2 pr-2 text-right {{ 'text-red-700' if m.expenses_pending else 'text-gray-400' }}">{{ m.expenses_pending | cop }}</td>
+          <td class="py-2 pr-2 text-right font-medium {{ 'text-red-700' if m.net < 0 else ('text-gray-400' if not m.net else '') }}">{{ m.net | cop }}</td>
+          <td class="py-2 pr-2 text-right {{ 'text-gray-400' if not m.minutes }}">{{ m.minutes | hours }}</td>
+          <td class="py-2 pr-2 text-right {{ 'text-gray-400' if not m.sessions }}">{{ m.sessions }}</td>
+          <td class="py-2 text-right {{ 'text-gray-400' if not m.packages_sold }}">{{ m.packages_sold }}</td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot class="tabular-nums">
+        {% set t = a.totals %}
+        <tr class="border-t-2 border-gray-300 font-bold">
+          <td class="py-2 pr-2">Total {{ a.year }}</td>
+          <td class="py-2 pr-2 text-right">{{ t.income_paid | cop }}</td>
+          <td class="py-2 pr-2 text-right">{{ t.income_pending | cop }}</td>
+          <td class="py-2 pr-2 text-right">{{ t.expenses_paid | cop }}</td>
+          <td class="py-2 pr-2 text-right">{{ t.expenses_pending | cop }}</td>
+          <td class="py-2 pr-2 text-right">{{ t.net | cop }}</td>
+          <td class="py-2 pr-2 text-right">{{ t.minutes | hours }}</td>
+          <td class="py-2 pr-2 text-right">{{ t.sessions }}</td>
+          <td class="py-2 text-right">{{ t.packages_sold }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <p class="mt-2 text-xs text-gray-500">Ingresos: paquetes vendidos en el mes y cargos extra. Egresos: cuentas de cobro pagadas en el mes; "por pagar" son las de cortes del mes aún sin pagar.</p>
+</section>
+{% endblock %}

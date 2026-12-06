@@ -31,4 +31,4 @@ def test_migrations_create_every_table_and_column() -> None:
             assert re.search(rf"^\s*`?{column.name}`? ", m.group(1), re.M), (
                 f"falta {table.name}.{column.name}")
     assert "ALTER TABLE sessions ADD CONSTRAINT fk_sessions_invoice_id_tutor_invoices" in sql
-    assert sql.count("INSERT INTO system_settings") == 11
+    assert sql.count("INSERT INTO system_settings") == 12  # 11 iniciales + saldo inicial (0006)

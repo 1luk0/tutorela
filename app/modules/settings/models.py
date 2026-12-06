@@ -23,6 +23,7 @@ class SettingKey(StrEnum):
     REGISTRATION_OFFSET_DAYS = "REGISTRATION_OFFSET_DAYS"
     APPROVAL_DEADLINE_OFFSET_DAYS = "APPROVAL_DEADLINE_OFFSET_DAYS"
     MAX_UPLOAD_MB = "MAX_UPLOAD_MB"
+    OPENING_CASH = "OPENING_CASH"
 
 
 @dataclass(frozen=True)
@@ -71,6 +72,11 @@ SETTING_SPECS: dict[SettingKey, SettingSpec] = {
     SettingKey.MAX_UPLOAD_MB: SettingSpec(
         "Tamaño máximo de PDF firmado (MB)", "int", "Límite de tamaño de archivos subidos.",
         min_value=1, max_value=20),
+    SettingKey.OPENING_CASH: SettingSpec(
+        "Saldo inicial de caja", "money",
+        "Dinero en el banco al inicio del día en que se registra. Desde esa fecha Tutorela suma "
+        "lo cobrado y resta lo pagado a tutores para estimar el dinero disponible. Actualícelo "
+        "cuando concilie con el extracto bancario.", allow_zero=True),
 }
 
 

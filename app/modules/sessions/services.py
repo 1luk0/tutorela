@@ -34,12 +34,13 @@ from app.modules.sessions.schemas import (
     SessionDTO,
     SessionUpdate,
     SessionView,
+    UnbilledSummary,
 )
 from app.modules.settings.schemas import SettingsSnapshot
 from app.modules.settings.services import SettingsService
 from app.modules.users.services import UserService
 from app.shared.dates import format_date
-from app.shared.money import format_cop
+from app.shared.money import format_cop, to_money
 
 OPEN_STATUSES = [SessionStatus.PENDIENTE_AUDITORIA, SessionStatus.APLAZADA]
 MIN_REASON = 5
@@ -363,6 +364,18 @@ class SessionService:
 
     def tutors_with_sessions(self, cut_id: int) -> set[int]:
         return {s.tutor_id for s in self._sessions.list_by_cut(cut_id)}
+
+    def unbilled_summary(self) -> UnbilledSummary:
+        """Clases dictadas que aún no están en una cuenta de cobro: costo futuro estimado."""
+        open_items = [s for s in self._sessions.list_between(date(2000, 1, 1),
+                                                            date(9999, 12, 31))
+                      if s.status in OPEN_STATUSES]
+        return UnbilledSummary(
+            count=len(open_items),
+            amount=to_money(sum((s.total_amount for s in open_items), Decimal(0))),
+            pending_audit=sum(1 for s in open_items
+                              if s.status is SessionStatus.PENDIENTE_AUDITORIA),
+            deferred=sum(1 for s in open_items if s.status is SessionStatus.APLAZADA))
 
     def hours_summary(self, start: date, end: date) -> HoursSummary:
         items = self._sessions.list_between(start, end)

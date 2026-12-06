@@ -180,7 +180,7 @@ class Container:
         from app.modules.dashboard.services import DashboardService
 
         return DashboardService(self.packages, self.invoices, self.sessions, self.cut_calendar,
-                                self.users)
+                                self.users, self.settings, self.clients)
 
 
 def get_container(request: Request) -> Container:

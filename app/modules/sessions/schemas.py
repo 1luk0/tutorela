@@ -148,6 +148,15 @@ class ApprovalOutcome(BaseModel):
     deferred: int
 
 
+class UnbilledSummary(BaseModel):
+    """Clases registradas que aún no entran en una cuenta de cobro (por auditar o aplazadas)."""
+
+    count: int
+    amount: Decimal
+    pending_audit: int
+    deferred: int
+
+
 class HoursSummary(BaseModel):
     total_minutes: int
     approved_minutes: int

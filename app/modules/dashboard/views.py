@@ -42,3 +42,30 @@ def dashboard(request: Request, month: str | None = None, cut_id: str | None = N
                    "cuts": c.cuts.list_cuts(p, today.year),
                    "filters": {"month": month or "", "cut_id": cut or "", "desde": desde or "",
                                "hasta": hasta or ""}})
+
+
+@router.get("/dashboard/anual")
+def annual(request: Request, anio: str | None = None,
+           p: Principal = Depends(require(Permission.VIEW_DASHBOARD)),
+           c: Container = Depends(get_container)) -> Response:
+    from app.modules.dashboard.chart import EXPENSE_COLOR, INCOME_COLOR, build_annual_chart
+
+    today = c.clock.today()
+    year = int(anio) if anio and anio.isdigit() else today.year
+    error = None
+    try:
+        summary = c.dashboard.annual(p, year, today)
+    except DomainError as exc:
+        error = exc.message
+        summary = c.dashboard.annual(p, today.year, today)
+    return render(request, "dashboard/annual.html",
+                  {"a": summary, "chart": build_annual_chart(summary.months), "error": error,
+                   "income_color": INCOME_COLOR, "expense_color": EXPENSE_COLOR})
+
+
+@router.get("/estado")
+def company_state(request: Request, p: Principal = Depends(require(Permission.VIEW_DASHBOARD)),
+                  c: Container = Depends(get_container)) -> Response:
+    c.cuts.ensure_cuts()
+    return render(request, "dashboard/state.html",
+                  {"st": c.dashboard.current_state(p, c.clock.today())})

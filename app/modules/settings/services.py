@@ -33,6 +33,15 @@ class SettingsService:
             raise NotFound(f"El parámetro {SETTING_SPECS[key].label} no está configurado.")
         return self._decode(key, row.value)
 
+    def get_with_date(self, key: SettingKey) -> tuple[Any, datetime] | None:
+        """Valor vigente y desde cuándo rige (None si nunca se configuró)."""
+        row = self._repo.current(key.value, self._now())
+        return None if row is None else (self._decode(key, row.value), row.valid_from)
+
+    def opening_cash(self) -> tuple[Any, datetime] | None:
+        """Saldo inicial de caja vigente y desde cuándo rige (para el estado de la empresa)."""
+        return self.get_with_date(SettingKey.OPENING_CASH)
+
     def snapshot(self, at: datetime | None = None) -> SettingsSnapshot:
         at = at or self._now()
         g = self.get
